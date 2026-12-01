@@ -129,6 +129,19 @@ collection deletes its items and their photos.
 Development of this plugin happens [on GitHub](https://github.com/akirk/collectibles).
 Pull requests welcome.
 
+## Build on this app
+
+Use Collectibles as the foundation for your own collection app. For example,
+you could add a board-game kind, lending history or a play-session journal while
+reusing its catalog, photos, search and exports. These are possible adaptations,
+not built-in features.
+
+The [guide to building on Collectibles](BUILDING-ON.md) explains the existing
+capabilities, data model, source files, extension boundaries and how to preview
+and verify a customization. It includes a board-game example and a prompt for
+your coding assistant, plus guidance on contributing reusable improvements back
+upstream.
+
 ## Installation
 
 1. Upload the `collectibles` directory to the `/wp-content/plugins/` directory
