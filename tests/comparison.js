@@ -69,6 +69,12 @@ vm.runInNewContext(fs.readFileSync('assets/compare.js', 'utf8'), {
 	assert.equal(remoteCard.children[0].children[0].children[0].href, undefined);
 	assert.equal(remoteCard.children[0].children[0].children[0].children[0].className, 'kind-icon');
 	assert.equal(remoteCard.children[0].children[1].children[0].children[0].children[0].textContent, '<script>remote only</script>');
+	// Collection names identify both sides, rendered as text even if they contain markup.
+	local.title = 'Hogwarts LEGO';
+	remote.title = '<b>My LEGO</b>';
+	const namedLabels = JSON.parse(node('coll-compare-labels').textContent);
+	namedLabels.onlyIn = 'Only in %s';
+	node('coll-compare-labels').textContent = JSON.stringify(namedLabels);
 	// A repeated comparison must reuse the original cards, without duplicating headings.
 	await submit({ preventDefault() {} });
 	assert.equal(node('coll-public-items').children.length, 8);
@@ -87,10 +93,11 @@ vm.runInNewContext(fs.readFileSync('assets/compare.js', 'utf8'), {
 	const privateLabels = JSON.parse(node('coll-compare-labels').textContent);
 	Object.assign(privateLabels, { addUrl: 'https://local.example/collectibles/1/item/new', addNonce: 'test-nonce', wishlist: 'Add to wishlist', owned: 'I own this' });
 	node('coll-compare-labels').textContent = JSON.stringify(privateLabels);
+	node('coll-compare-data').textContent = JSON.stringify(local);
 	node('coll-compare-form').dataset = { private: '1' };
 	node('coll-compare-prompt').addEventListener = () => {};
 	node('coll-public-items').replaceChildren();
-	remote = { version: 1, kind: 'coins', items: [item('Remote', 'KM 3')] };
+	remote = { version: 1, kind: 'coins', title: '<b>My LEGO</b>', items: [item('Remote', 'KM 3')] };
 	remote.items[0].photos = [{ thumbnail: 'https://example.org/photo.jpg' }];
 	vm.runInNewContext(fs.readFileSync('assets/compare.js', 'utf8'), {
 		document: { getElementById: node, createElement, createElementNS: createElement },
@@ -102,6 +109,7 @@ vm.runInNewContext(fs.readFileSync('assets/compare.js', 'utf8'), {
 	assert.equal(node('coll-compare-url').value, 'https://other.example/shared/');
 	await submit({ preventDefault() {} });
 	assert.equal(stored.get('coll-compare:/collectibles/1/'), 'https://other.example/shared/?format=json');
+	assert.deepEqual(node('coll-public-items').children.filter(child => child.className === 'coll-comparison-heading').map(child => child.textContent), ['Both (0)', 'Only in Hogwarts LEGO (3)', 'Only in <b>My LEGO</b> (1)']);
 	const privateCards = node('coll-public-items').children.filter(child => child.className === 'coll-public-card');
 	assert.equal(privateCards.length, 4);
 	privateCards.forEach(wrapper => {

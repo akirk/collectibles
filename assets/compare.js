@@ -194,8 +194,14 @@
 			contents.appendChild(contentsTitle);
 			contents.appendChild(element('p', 'coll-comparison-legend', labels.legend));
 			grid.appendChild(contents);
+			const groupLabel = name => {
+				const collection = name === 'local' ? local : remote;
+				return name !== 'both' && typeof collection.title === 'string' && collection.title.trim() && labels.onlyIn
+					? labels.onlyIn.replace('%s', () => collection.title)
+					: labels[name];
+			};
 			Object.entries(groups).forEach(([name, items]) => {
-				const heading = element('h2', 'coll-comparison-heading', labels[name] + ' (' + items.length + ')');
+				const heading = element('h2', 'coll-comparison-heading', groupLabel(name) + ' (' + items.length + ')');
 				heading.id = 'coll-comparison-' + name;
 				const jump = element('a', '', heading.textContent);
 				jump.href = '#' + heading.id;

@@ -33,6 +33,8 @@ echo wp_json_encode(
 		'legend'   => ! empty( $coll_private_compare ) ? __( '☆ Add to wishlist · ✓ I own this. Use these icons to review and save an item in your collection.', 'collectibles' ) : __( '☆ Add to wishlist · ✓ I own this. These icons take you back to your collection to review and save the item.', 'collectibles' ),
 		'contents' => __( 'Comparison sections', 'collectibles' ),
 		'both'     => __( 'In both collections', 'collectibles' ),
+		/* translators: %s: public collection title. */
+		'onlyIn'   => __( 'Only in %s', 'collectibles' ),
 		'local'    => ! empty( $coll_private_compare ) ? __( 'Only in your collection', 'collectibles' ) : __( 'Only in this collection', 'collectibles' ),
 		'remote'   => ! empty( $coll_private_compare ) ? __( 'Only in the shared collection', 'collectibles' ) : __( 'Only in your collection', 'collectibles' ),
 		'loading'  => __( 'Loading shared collection…', 'collectibles' ),
