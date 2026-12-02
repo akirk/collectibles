@@ -1454,6 +1454,28 @@ input[type="file"] {
 	white-space: nowrap;
 }
 
+@media (max-width: 600px) {
+	.topbar .actions {
+		position: relative;
+		width: 100%;
+	}
+
+	.topbar .coll-actions-menu {
+		position: static;
+	}
+
+	.topbar .coll-actions-menu nav {
+		width: min(20rem, 100%);
+		min-width: 0;
+		box-sizing: border-box;
+	}
+
+	.topbar .coll-action-link {
+		white-space: normal;
+		overflow-wrap: anywhere;
+	}
+}
+
 .coll-action-link:hover,
 .coll-action-link:focus-visible {
 	background: var(--coll-patina-soft);
