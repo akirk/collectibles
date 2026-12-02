@@ -26,6 +26,7 @@ class App extends BaseApp {
 				'require_login'       => true,
 				'require_capability'  => 'edit_posts',
 				'app_name'            => 'Collectibles',
+				'reporting_id'        => 'collectibles',
 				'app_name_textdomain' => 'collectibles',
 				'app_icon'            => self::get_asset_url( 'icon.svg' ),
 				// Owned content: REST reads are gated with the app's capability and
@@ -36,6 +37,7 @@ class App extends BaseApp {
 		);
 
 		Sharing::init();
+		add_filter( 'wp_app_reporting_contributions', array( $this, 'reporting_contributions' ) );
 		add_action( 'pre_post_update', array( Numista::class, 'snapshot_sources' ) );
 
 		add_action( 'init', array( $this, 'register_post_types' ) );
@@ -50,6 +52,23 @@ class App extends BaseApp {
 		add_action( 'wp_abilities_api_categories_init', array( $this, 'register_ability_category' ) );
 		add_action( 'wp_abilities_api_init', array( $this, 'register_abilities' ) );
 		add_filter( 'ai_assistant_ability_domains', array( $this, 'register_ai_assistant_ability_domains' ) );
+	}
+
+	/**
+	 * Offer only already-listed public links, with separate administrator consent.
+	 *
+	 * @param array $providers Framework contribution definitions.
+	 * @return array
+	 */
+	public function reporting_contributions( array $providers ): array {
+		$providers['collectibles-public-collections'] = array(
+			'app'         => 'collectibles',
+			'version'     => '1',
+			'label'       => __( 'Contribute public collection links from Collectibles', 'collectibles' ),
+			'description' => __( 'Send the titles and URLs of publicly listed collections for review and display on wpapps.kirk.at. The public directory must be enabled. Unlisted and private collections, owner names, items and prices are excluded. Future publicly listed collections are included while this option is enabled.', 'collectibles' ),
+			'callback'    => array( Sharing::class, 'get_reporting_links' ),
+		);
+		return $providers;
 	}
 
 	/**

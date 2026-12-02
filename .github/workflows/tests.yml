@@ -28,7 +28,7 @@ jobs:
         run: npm --prefix tests test
 
   wordpress:
-    name: WordPress integration (nine scripts)
+    name: WordPress integration (ten scripts)
     runs-on: ubuntu-latest
     services:
       mysql:
@@ -65,6 +65,7 @@ jobs:
       - name: Run every offline WordPress integration script
         env:
           WP_PATH: ${{ runner.temp }}/wordpress
+          WPAPPS_ISOLATED_TESTS: '1'
         run: |
           for test in tests/*.php; do
             echo "::group::$test"

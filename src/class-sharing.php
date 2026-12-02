@@ -129,6 +129,26 @@ class Sharing {
 	}
 
 	/**
+	 * Project only public directory titles and URLs for optional catalog contributions.
+	 *
+	 * @return array<int,array{title:string,url:string}>
+	 */
+	public static function get_reporting_links(): array {
+		if ( ! self::directory_enabled() ) {
+			return array();
+		}
+		return array_map(
+			static function ( array $entry ): array {
+				return array(
+					'title' => $entry['title'],
+					'url'   => $entry['url'],
+				);
+			},
+			self::get_directory()
+		);
+	}
+
+	/**
 	 * Read settings, defaulting existing and new collections to private.
 	 *
 	 * @param int $id Collection ID.
