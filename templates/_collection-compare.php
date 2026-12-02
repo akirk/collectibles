@@ -23,6 +23,10 @@ if ( ! defined( 'ABSPATH' ) ) {
 <?php
 echo wp_json_encode(
 	array(
+		'addUrl'   => ! empty( $coll_private_compare ) ? App::get_url( $coll_collection_id . '/item/new' ) : '',
+		'addNonce' => ! empty( $coll_private_compare ) ? wp_create_nonce( 'coll_shared_prefill_' . $coll_collection_id ) : '',
+		'wishlist' => __( 'Add to wishlist', 'collectibles' ),
+		'owned'    => __( 'I own this', 'collectibles' ),
 		'contents' => __( 'Comparison sections', 'collectibles' ),
 		'both'     => __( 'In both collections', 'collectibles' ),
 		'local'    => ! empty( $coll_private_compare ) ? __( 'Only in your collection', 'collectibles' ) : __( 'Only in this collection', 'collectibles' ),

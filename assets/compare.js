@@ -32,7 +32,7 @@
 			return ['https:', 'http:'].includes(url.protocol) && !url.username && !url.password ? url.href : '';
 		} catch (error) { return ''; }
 	};
-	const remoteCard = item => {
+	const remoteCard = (item, canAdd = false) => {
 		const wrapper = element('div', 'coll-public-card');
 		const card = element('article', 'item-card');
 		const imageBox = element('div', 'item-card-image');
@@ -88,6 +88,29 @@
 			expanded.appendChild(figure);
 		}
 		if (!privateComparison) body.appendChild(expanded);
+		if (privateComparison && canAdd && labels.addUrl) {
+			const actions = element('form', 'item-card-actions');
+			actions.method = 'post';
+			actions.action = labels.addUrl;
+			const hidden = (name, value) => {
+				const input = element('input');
+				input.type = 'hidden';
+				input.name = name;
+				input.value = value;
+				actions.appendChild(input);
+			};
+			hidden('coll_action', 'shared_prefill');
+			hidden('coll_nonce', labels.addNonce);
+			hidden('coll_shared_item', JSON.stringify({ title: item.title, fields: item.fields }));
+			['wanted', 'owned'].forEach(status => {
+				const button = element('button', 'button', status === 'wanted' ? labels.wishlist : labels.owned);
+				button.type = 'submit';
+				button.name = 'coll_shared_status';
+				button.value = status;
+				actions.appendChild(button);
+			});
+			body.appendChild(actions);
+		}
 		card.appendChild(body);
 		wrapper.appendChild(card);
 		return wrapper;
@@ -148,7 +171,7 @@
 				contents.appendChild(jump);
 				grid.appendChild(heading);
 				items.forEach(item => {
-					const card = name === 'remote' ? remoteCard(item) : originalCards[local.items.indexOf(item)];
+					const card = name === 'remote' ? remoteCard(item, true) : originalCards[local.items.indexOf(item)];
 					grid.appendChild(card);
 				});
 			});

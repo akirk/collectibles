@@ -308,3 +308,9 @@ remote links and image URLs accept HTTP(S) only.
 Comparison uses catalog number, origin and year, falling back to title; it
 compares item presence, not quantities, and remote results cover shared items
 only. Run `node tests/comparison.js` for browser logic checks without HTTP.
+
+When comparing from a private collection, remote-only cards offer wishlist and
+owned actions. These POST public descriptive fields to the authorized new-item
+form with a collection-scoped nonce. The form allows only public, non-lot schema
+fields, sanitizes them and waits for the ordinary save before creating anything.
+Photos and private details are not copied. Public comparisons have no add actions.

@@ -63,6 +63,9 @@ vm.runInNewContext(fs.readFileSync('assets/compare.js', 'utf8'), {
 	assert.equal(node('coll-compare-message').textContent, 'error');
 	assert.equal(node('button').disabled, false);
 	// Private comparison cards must not expose the expanded public detail/photo block.
+	const privateLabels = JSON.parse(node('coll-compare-labels').textContent);
+	Object.assign(privateLabels, { addUrl: 'https://local.example/collectibles/1/item/new', addNonce: 'test-nonce', wishlist: 'Add to wishlist', owned: 'I own this' });
+	node('coll-compare-labels').textContent = JSON.stringify(privateLabels);
 	node('coll-compare-form').dataset = { private: '1' };
 	node('coll-compare-prompt').addEventListener = () => {};
 	node('coll-public-items').replaceChildren();
@@ -80,5 +83,14 @@ vm.runInNewContext(fs.readFileSync('assets/compare.js', 'utf8'), {
 		const body = wrapper.children[0].children[1];
 		assert.equal(body.children.some(child => child.className === 'coll-public-expanded'), false);
 	});
+	const forms = privateCards.map(wrapper => wrapper.children[0].children[1].children.find(child => child.className === 'item-card-actions')).filter(Boolean);
+	assert.equal(forms.length, 1, 'Only remote-only cards offer creation');
+	assert.equal(forms[0].method, 'post');
+	assert.equal(forms[0].action, privateLabels.addUrl);
+	assert.deepEqual(forms[0].children.filter(child => child.type === 'submit').map(child => child.value), ['wanted', 'owned']);
+	assert.equal(forms[0].children.find(child => child.name === 'coll_nonce').value, 'test-nonce');
+	const payload = JSON.parse(forms[0].children.find(child => child.name === 'coll_shared_item').value);
+	assert.equal(payload.title, 'Remote');
+	assert.equal(payload.photos, undefined, 'Photos must not be copied');
 	console.log('Client comparison checks passed.');
 })().catch(error => { console.error(error); process.exitCode = 1; });
