@@ -1916,7 +1916,16 @@ input[type="file"] {
 }
 
 .coll-comparison-legend-key .coll-comparison-add-icon {
+	width: 24px;
+	height: 24px;
+	background: var(--coll-paper);
+	color: var(--coll-patina);
 	cursor: default;
+}
+
+.coll-comparison-legend-key .coll-comparison-add-icon svg {
+	width: 14px;
+	height: 14px;
 }
 
 .coll-comparison-legend-description {
