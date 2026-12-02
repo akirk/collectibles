@@ -14,9 +14,12 @@ if ( ! defined( 'ABSPATH' ) ) {
 <section class="coll-public-comparison">
 <form id="coll-compare-form"<?php echo ! empty( $coll_private_compare ) ? ' data-private="1" hidden novalidate' : ''; ?>>
 	<label class="screen-reader-text" for="coll-compare-url"><?php echo esc_html__( 'Shared collection URL', 'collectibles' ); ?></label>
-	<input id="coll-compare-url" type="url" required placeholder="<?php echo esc_attr__( 'Paste your shared collection URL', 'collectibles' ); ?>">
+	<input id="coll-compare-url" type="url" required<?php echo empty( $coll_private_compare ) ? ' aria-describedby="coll-compare-privacy"' : ''; ?> placeholder="<?php echo esc_attr__( 'Paste your shared collection URL', 'collectibles' ); ?>">
 	<button class="button button-primary" type="submit"><?php echo esc_html__( 'Compare', 'collectibles' ); ?></button>
 </form>
+<?php if ( empty( $coll_private_compare ) ) : ?>
+	<p id="coll-compare-privacy" class="field-hint coll-comparison-privacy"><?php echo esc_html__( 'Comparison runs in your browser. The URL you enter is not sent to this collection’s owner.', 'collectibles' ); ?></p>
+<?php endif; ?>
 <p id="coll-compare-message" role="status" aria-live="polite"></p>
 <script type="application/json" id="coll-compare-data"><?php echo wp_json_encode( $coll_local, JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT ); ?></script>
 <script type="application/json" id="coll-compare-labels">
@@ -27,6 +30,7 @@ echo wp_json_encode(
 		'addNonce' => ! empty( $coll_private_compare ) ? wp_create_nonce( 'coll_shared_prefill_' . $coll_collection_id ) : '',
 		'wishlist' => __( 'Add to wishlist', 'collectibles' ),
 		'owned'    => __( 'I own this', 'collectibles' ),
+		'legend'   => ! empty( $coll_private_compare ) ? __( '☆ Add to wishlist · ✓ I own this. Use these icons to review and save an item in your collection.', 'collectibles' ) : __( '☆ Add to wishlist · ✓ I own this. These icons take you back to your collection to review and save the item.', 'collectibles' ),
 		'contents' => __( 'Comparison sections', 'collectibles' ),
 		'both'     => __( 'In both collections', 'collectibles' ),
 		'local'    => ! empty( $coll_private_compare ) ? __( 'Only in your collection', 'collectibles' ) : __( 'Only in this collection', 'collectibles' ),

@@ -192,6 +192,7 @@
 			contentsTitle.id = 'coll-comparison-toc-title';
 			contents.setAttribute('aria-labelledby', contentsTitle.id);
 			contents.appendChild(contentsTitle);
+			contents.appendChild(element('p', 'coll-comparison-legend', labels.legend));
 			grid.appendChild(contents);
 			Object.entries(groups).forEach(([name, items]) => {
 				const heading = element('h2', 'coll-comparison-heading', labels[name] + ' (' + items.length + ')');

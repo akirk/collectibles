@@ -15,7 +15,7 @@ const node = id => {
 const local = { version: 1, kind: 'coins', items: [item('Local title', 'KM 1'), item('Local only', 'KM 2'), item('Title match', '')] };
 node('coll-compare-data').textContent = JSON.stringify(local);
 node('coll-public-items').children = local.items.map((item, index) => ({ original: index, children: [], appendChild(child) { child.remove = () => { this.children = this.children.filter(value => value !== child); }; this.children.push(child); }, querySelectorAll() { return this.children; }, querySelector() { return this; } }));
-node('coll-compare-labels').textContent = JSON.stringify({ both: 'Both', local: 'Local', remote: 'Remote', loading: 'loading', done: 'done', wishlist: 'Add to wishlist', owned: 'I own this', error: 'error', kind: 'kind' });
+node('coll-compare-labels').textContent = JSON.stringify({ legend: 'These icons take you back to your collection to review and save the item.', both: 'Both', local: 'Local', remote: 'Remote', loading: 'loading', done: 'done', wishlist: 'Add to wishlist', owned: 'I own this', error: 'error', kind: 'kind' });
 node('coll-compare-url').value = 'https://other.example/collectibles/test/';
 let submit;
 node('coll-compare-form').addEventListener = (name, callback) => { submit = callback; };
@@ -42,7 +42,9 @@ vm.runInNewContext(fs.readFileSync('assets/compare.js', 'utf8'), {
 	assert.equal(requested.options.referrerPolicy, 'no-referrer');
 	const grouped = node('coll-public-items').children;
 	assert.equal(grouped[0].className, 'coll-comparison-toc');
-	assert.deepEqual(grouped[0].children.slice(1).map(link => link.href), ['#coll-comparison-both', '#coll-comparison-local', '#coll-comparison-remote']);
+	assert.equal(grouped[0].children[1].className, 'coll-comparison-legend');
+	assert.equal(grouped[0].children[1].textContent, 'These icons take you back to your collection to review and save the item.');
+	assert.deepEqual(grouped[0].children.slice(2).map(link => link.href), ['#coll-comparison-both', '#coll-comparison-local', '#coll-comparison-remote']);
 	assert.equal(grouped[1].id, 'coll-comparison-both');
 	assert.deepEqual(grouped.filter(child => child.className === 'coll-comparison-heading').map(child => child.textContent), ['Both (2)', 'Local (1)', 'Remote (1)']);
 	assert.equal(grouped[2].original, 0);
