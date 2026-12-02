@@ -12,6 +12,12 @@ if ( ! defined( 'ABSPATH' ) ) {
 }
 ?>
 <section class="coll-public-comparison">
+<?php if ( empty( $coll_private_compare ) ) : ?>
+	<h2 class="coll-comparison-title">
+		<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><rect x="3" y="4" width="12" height="15" rx="2"/><path d="M18 7h1a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2h-9M7 9h4M7 13h4"/></svg>
+		<?php echo esc_html__( 'Compare collections', 'collectibles' ); ?>
+	</h2>
+<?php endif; ?>
 <form id="coll-compare-form"<?php echo ! empty( $coll_private_compare ) ? ' data-private="1" hidden novalidate' : ''; ?>>
 	<label class="screen-reader-text" for="coll-compare-url"><?php echo esc_html__( 'Shared collection URL', 'collectibles' ); ?></label>
 	<input id="coll-compare-url" type="url" required<?php echo empty( $coll_private_compare ) ? ' aria-describedby="coll-compare-privacy"' : ''; ?> placeholder="<?php echo esc_attr__( 'Paste your shared collection URL', 'collectibles' ); ?>">
@@ -29,7 +35,7 @@ echo wp_json_encode(
 		'addUrl'       => ! empty( $coll_private_compare ) ? App::get_url( $coll_collection_id . '/item/new' ) : '',
 		'addNonce'     => ! empty( $coll_private_compare ) ? wp_create_nonce( 'coll_shared_prefill_' . $coll_collection_id ) : '',
 		'wishlist'     => __( 'Add to wishlist', 'collectibles' ),
-		'owned'        => __( 'I own this', 'collectibles' ),
+		'owned'        => __( 'I own this, too', 'collectibles' ),
 		'legend'       => ! empty( $coll_private_compare ) ? __( 'Use these buttons below to review and save an item in your collection.', 'collectibles' ) : __( 'Use these buttons below to return to your collection to review and save the item.', 'collectibles' ),
 		'contents'     => __( 'Comparison sections', 'collectibles' ),
 		'both'         => __( 'In both collections', 'collectibles' ),

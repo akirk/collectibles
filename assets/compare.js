@@ -216,7 +216,9 @@
 			Object.entries(groups).forEach(([name, items]) => {
 				const heading = element('h2', 'coll-comparison-heading', groupLabel(name) + ' (' + items.length + ')');
 				heading.id = 'coll-comparison-' + name;
-				const jump = element('a', '', heading.textContent);
+				const jump = element('a', 'coll-comparison-jump');
+				jump.appendChild(element('span', '', groupLabel(name)));
+				jump.appendChild(element('span', 'coll-comparison-count', String(items.length)));
 				jump.href = '#' + heading.id;
 				contents.appendChild(jump);
 				grid.appendChild(heading);

@@ -15,7 +15,7 @@ const node = id => {
 const local = { version: 1, kind: 'coins', items: [item('Local title', 'KM 1'), item('Local only', 'KM 2'), item('Title match', '')] };
 node('coll-compare-data').textContent = JSON.stringify(local);
 node('coll-public-items').children = local.items.map((item, index) => ({ original: index, children: [], appendChild(child) { child.remove = () => { this.children = this.children.filter(value => value !== child); }; this.children.push(child); }, querySelectorAll() { return this.children; }, querySelector() { return this; } }));
-node('coll-compare-labels').textContent = JSON.stringify({ legend: 'Use these buttons below to return to your collection to review and save the item.', both: 'Both', local: 'Local', remote: 'Remote', loading: 'loading', done: 'done', wishlist: 'Add to wishlist', owned: 'I own this', error: 'error', kind: 'kind' });
+node('coll-compare-labels').textContent = JSON.stringify({ legend: 'Use these buttons below to return to your collection to review and save the item.', both: 'Both', local: 'Local', remote: 'Remote', loading: 'loading', done: 'done', wishlist: 'Add to wishlist', owned: 'I own this, too', error: 'error', kind: 'kind' });
 node('coll-compare-url').value = 'https://other.example/collectibles/test/';
 let submit;
 node('coll-compare-form').addEventListener = (name, callback) => { submit = callback; };
@@ -54,7 +54,7 @@ vm.runInNewContext(fs.readFileSync('assets/compare.js', 'utf8'), {
 	assert.equal(publicActions.children.length, 2);
 	assert.equal(publicActions.children[0]['aria-label'], 'Add to wishlist');
 	assert.equal(publicActions.children[0].children[0]['aria-hidden'], 'true');
-	assert.equal(publicActions.children[1]['aria-label'], 'I own this');
+	assert.equal(publicActions.children[1]['aria-label'], 'I own this, too');
 	const wishlistUrl = new URL(publicActions.children[0].href);
 	assert.equal(wishlistUrl.origin + wishlistUrl.pathname, 'https://other.example/collectibles/test/');
 	assert.equal(wishlistUrl.searchParams.has('format'), false);
@@ -93,7 +93,7 @@ vm.runInNewContext(fs.readFileSync('assets/compare.js', 'utf8'), {
 	let restored = false;
 	node('coll-compare-form').requestSubmit = () => { restored = true; };
 	const privateLabels = JSON.parse(node('coll-compare-labels').textContent);
-	Object.assign(privateLabels, { addUrl: 'https://local.example/collectibles/1/item/new', addNonce: 'test-nonce', wishlist: 'Add to wishlist', owned: 'I own this' });
+	Object.assign(privateLabels, { addUrl: 'https://local.example/collectibles/1/item/new', addNonce: 'test-nonce', wishlist: 'Add to wishlist', owned: 'I own this, too' });
 	node('coll-compare-labels').textContent = JSON.stringify(privateLabels);
 	node('coll-compare-data').textContent = JSON.stringify(local);
 	node('coll-compare-form').dataset = { private: '1' };
