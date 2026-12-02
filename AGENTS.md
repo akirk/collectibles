@@ -308,3 +308,21 @@ remote links and image URLs accept HTTP(S) only.
 Comparison uses catalog number, origin and year, falling back to title; it
 compares item presence, not quantities, and remote results cover shared items
 only. Run `node tests/comparison.js` for browser logic checks without HTTP.
+
+When comparing from a private collection, remote-only cards offer wishlist and
+owned actions. These POST public descriptive fields to the authorized new-item
+form with a collection-scoped nonce. The form allows only public, non-lot schema
+fields, sanitizes them and waits for the ordinary save before creating anything.
+Photos and private details are not copied. On public comparisons, cards only in
+this collection link back to the pasted collection URL with a `#coll-add=`
+fragment containing public fields and the desired status. No collection list is
+rendered. On the receiving site, an authenticated owner gets the same authorized
+prefill form; guests get a sign-in link preserving the fragment. Comparison URLs
+are remembered per page in tab session storage, so returning from an item
+restores the comparison without sending the URL to the server.
+
+Comparison add actions use labeled star/check icons inside each card heading.
+Shared Numista and Rebrickable IDs are public schema fields; an authorized
+shared prefill seeds the configured provider lookup input (Rebrickable falls
+back to the LEGO catalog number). Fetch stays explicit, and catalogue submits
+preserve the draft status and fields outside Rebrickable bulk mode.

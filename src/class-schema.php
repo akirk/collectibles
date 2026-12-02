@@ -733,10 +733,11 @@ class Schema {
 						),
 					),
 					array(
-						'key'   => 'rebrickable_id',
-						'label' => __( 'Rebrickable set', 'collectibles' ),
-						'type'  => 'text',
-						'link'  => 'https://rebrickable.com/sets/%s/',
+						'key'    => 'rebrickable_id',
+						'public' => true,
+						'label'  => __( 'Rebrickable set', 'collectibles' ),
+						'type'   => 'text',
+						'link'   => 'https://rebrickable.com/sets/%s/',
 					),
 				),
 				'grades'  => array(
@@ -797,6 +798,7 @@ class Schema {
 	private static function get_numista_field(): array {
 		return array(
 			'key'            => 'numista_id',
+			'public'         => true,
 			'numista_exempt' => true,
 			'label'          => __( 'Numista number', 'collectibles' ),
 			'type'           => 'text',

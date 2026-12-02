@@ -307,6 +307,42 @@ if ( '' !== $coll_form_error || in_array( $coll_action, array( 'numista_lookup',
 	}
 }
 
+// A comparison only prepares a draft; the ordinary form save creates the item.
+if ( 'shared_prefill' === $coll_action && $coll_is_new && ! $coll_not_found && ! $coll_forbidden ) {
+	$coll_shared_nonce = isset( $_POST['coll_nonce'] ) ? sanitize_text_field( wp_unslash( $_POST['coll_nonce'] ) ) : '';
+
+	if ( wp_verify_nonce( $coll_shared_nonce, 'coll_shared_prefill_' . $coll_collection_id ) ) {
+		// phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- Decoded values are checked and sanitized below.
+		$coll_shared_item = isset( $_POST['coll_shared_item'] ) && is_string( $_POST['coll_shared_item'] ) ? json_decode( wp_unslash( $_POST['coll_shared_item'] ), true ) : null;
+
+		if ( is_array( $coll_shared_item ) && isset( $coll_shared_item['title'], $coll_shared_item['fields'] ) && is_string( $coll_shared_item['title'] ) && is_array( $coll_shared_item['fields'] ) ) {
+			$coll_name_value = sanitize_text_field( $coll_shared_item['title'] );
+
+			foreach ( $coll_fields as $coll_field_def ) {
+				if ( empty( $coll_field_def['public'] ) || ! empty( $coll_field_def['lot'] ) ) {
+					continue;
+				}
+
+				foreach ( $coll_shared_item['fields'] as $coll_shared_field ) {
+					if ( is_array( $coll_shared_field ) && isset( $coll_shared_field['key'], $coll_shared_field['raw'] ) && $coll_field_def['key'] === $coll_shared_field['key'] && is_string( $coll_shared_field['raw'] ) ) {
+						$coll_values[ $coll_field_def['key'] ] = Item::sanitize_field_value( $coll_field_def, $coll_shared_field['raw'] );
+					}
+				}
+			}
+
+			if ( $coll_can_rebrickable && '' !== Rebrickable::get_api_key() ) {
+				$coll_lookup_ref = Rebrickable::parse_id( (string) ( ! empty( $coll_values['rebrickable_id'] ) ? $coll_values['rebrickable_id'] : ( $coll_values['catalog_number'] ?? '' ) ) );
+			} elseif ( $coll_can_look_up && Numista::has_api_key() ) {
+				$coll_lookup_id  = Numista::parse_id( (string) ( $coll_values['numista_id'] ?? '' ) );
+				$coll_lookup_ref = $coll_lookup_id ? (string) $coll_lookup_id : '';
+			}
+
+			$coll_values['status'] = isset( $_POST['coll_shared_status'] ) && Schema::STATUS_WANTED === $_POST['coll_shared_status'] ? Schema::STATUS_WANTED : Schema::STATUS_OWNED;
+			$coll_form_notice      = __( 'Review the shared details and save to add this item to your collection.', 'collectibles' );
+		}
+	}
+}
+
 if ( ! empty( $coll_prefill ) ) {
 	if ( '' === trim( $coll_name_value ) && '' !== $coll_prefill['title'] ) {
 		$coll_name_value = $coll_prefill['title'];
