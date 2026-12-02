@@ -26,20 +26,22 @@ if ( ! defined( 'ABSPATH' ) ) {
 <?php
 echo wp_json_encode(
 	array(
-		'addUrl'   => ! empty( $coll_private_compare ) ? App::get_url( $coll_collection_id . '/item/new' ) : '',
-		'addNonce' => ! empty( $coll_private_compare ) ? wp_create_nonce( 'coll_shared_prefill_' . $coll_collection_id ) : '',
-		'wishlist' => __( 'Add to wishlist', 'collectibles' ),
-		'owned'    => __( 'I own this', 'collectibles' ),
-		'legend'   => ! empty( $coll_private_compare ) ? __( 'Use these buttons below to review and save an item in your collection.', 'collectibles' ) : __( 'Use these buttons below to return to your collection to review and save the item.', 'collectibles' ),
-		'contents' => __( 'Comparison sections', 'collectibles' ),
-		'both'     => __( 'In both collections', 'collectibles' ),
-		/* translators: %s: public collection title. */
-		'onlyIn'   => __( 'Only in %s', 'collectibles' ),
-		'local'    => ! empty( $coll_private_compare ) ? __( 'Only in your collection', 'collectibles' ) : __( 'Only in this collection', 'collectibles' ),
-		'remote'   => ! empty( $coll_private_compare ) ? __( 'Only in the shared collection', 'collectibles' ) : __( 'Only in your collection', 'collectibles' ),
-		'loading'  => __( 'Loading shared collection…', 'collectibles' ),
-		'error'    => __( 'Could not load this collection. Check the URL and that the site supports public JSON sharing.', 'collectibles' ),
-		'kind'     => __( 'Choose a collection of the same kind.', 'collectibles' ),
+		'addUrl'       => ! empty( $coll_private_compare ) ? App::get_url( $coll_collection_id . '/item/new' ) : '',
+		'addNonce'     => ! empty( $coll_private_compare ) ? wp_create_nonce( 'coll_shared_prefill_' . $coll_collection_id ) : '',
+		'wishlist'     => __( 'Add to wishlist', 'collectibles' ),
+		'owned'        => __( 'I own this', 'collectibles' ),
+		'legend'       => ! empty( $coll_private_compare ) ? __( 'Use these buttons below to review and save an item in your collection.', 'collectibles' ) : __( 'Use these buttons below to return to your collection to review and save the item.', 'collectibles' ),
+		'contents'     => __( 'Comparison sections', 'collectibles' ),
+		'both'         => __( 'In both collections', 'collectibles' ),
+		/* translators: 1: collection title, 2: collection owner name. */
+		'collectionOn' => __( '%1$s on %2$s', 'collectibles' ),
+		/* translators: %s: collection title and owner name. */
+		'onlyIn'       => __( 'Only in %s', 'collectibles' ),
+		'local'        => ! empty( $coll_private_compare ) ? __( 'Only in your collection', 'collectibles' ) : __( 'Only in this collection', 'collectibles' ),
+		'remote'       => ! empty( $coll_private_compare ) ? __( 'Only in the shared collection', 'collectibles' ) : __( 'Only in your collection', 'collectibles' ),
+		'loading'      => __( 'Loading shared collection…', 'collectibles' ),
+		'error'        => __( 'Could not load this collection. Check the URL and that the site supports public JSON sharing.', 'collectibles' ),
+		'kind'         => __( 'Choose a collection of the same kind.', 'collectibles' ),
 	),
 	JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT
 );

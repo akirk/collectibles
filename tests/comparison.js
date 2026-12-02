@@ -71,9 +71,11 @@ vm.runInNewContext(fs.readFileSync('assets/compare.js', 'utf8'), {
 	assert.equal(remoteCard.children[0].children[1].children[0].children[0].children[0].textContent, '<script>remote only</script>');
 	// Collection names identify both sides, rendered as text even if they contain markup.
 	local.title = 'Hogwarts LEGO';
+	local.owner = 'Alex Kirk';
 	remote.title = '<b>My LEGO</b>';
 	const namedLabels = JSON.parse(node('coll-compare-labels').textContent);
 	namedLabels.onlyIn = 'Only in %s';
+	namedLabels.collectionOn = '%1$s on %2$s';
 	node('coll-compare-labels').textContent = JSON.stringify(namedLabels);
 	// A repeated comparison must reuse the original cards, without duplicating headings.
 	await submit({ preventDefault() {} });
@@ -97,7 +99,7 @@ vm.runInNewContext(fs.readFileSync('assets/compare.js', 'utf8'), {
 	node('coll-compare-form').dataset = { private: '1' };
 	node('coll-compare-prompt').addEventListener = () => {};
 	node('coll-public-items').replaceChildren();
-	remote = { version: 1, kind: 'coins', title: '<b>My LEGO</b>', items: [item('Remote', 'KM 3')] };
+	remote = { version: 1, kind: 'coins', title: 'My LEGO', owner: '<b>Oskar</b>', items: [item('Remote', 'KM 3')] };
 	remote.items[0].photos = [{ thumbnail: 'https://example.org/photo.jpg' }];
 	vm.runInNewContext(fs.readFileSync('assets/compare.js', 'utf8'), {
 		document: { getElementById: node, createElement, createElementNS: createElement },
@@ -109,7 +111,7 @@ vm.runInNewContext(fs.readFileSync('assets/compare.js', 'utf8'), {
 	assert.equal(node('coll-compare-url').value, 'https://other.example/shared/');
 	await submit({ preventDefault() {} });
 	assert.equal(stored.get('coll-compare:/collectibles/1/'), 'https://other.example/shared/?format=json');
-	assert.deepEqual(node('coll-public-items').children.filter(child => child.className === 'coll-comparison-heading').map(child => child.textContent), ['Both (0)', 'Only in Hogwarts LEGO (3)', 'Only in <b>My LEGO</b> (1)']);
+	assert.deepEqual(node('coll-public-items').children.filter(child => child.className === 'coll-comparison-heading').map(child => child.textContent), ['Both (0)', 'Only in Hogwarts LEGO on Alex Kirk (3)', 'Only in My LEGO on <b>Oskar</b> (1)']);
 	const privateCards = node('coll-public-items').children.filter(child => child.className === 'coll-public-card');
 	assert.equal(privateCards.length, 4);
 	privateCards.forEach(wrapper => {

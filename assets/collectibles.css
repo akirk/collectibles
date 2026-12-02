@@ -1611,6 +1611,23 @@ input[type="file"] {
 	display: contents;
 }
 
+.coll-public-browser > .coll-public-comparison {
+	display: flex;
+	flex-direction: column;
+	gap: 8px;
+	flex: 1 1 20rem;
+	min-width: 0;
+}
+
+.coll-public-browser > .coll-public-comparison #coll-compare-form {
+	align-self: flex-start;
+	margin-left: 0;
+}
+
+.coll-public-browser > .coll-public-comparison .coll-comparison-privacy {
+	flex-basis: auto;
+}
+
 #coll-compare-form {
 	display: flex;
 	align-items: stretch;

@@ -204,8 +204,13 @@
 			grid.appendChild(contents);
 			const groupLabel = name => {
 				const collection = name === 'local' ? local : remote;
-				return name !== 'both' && typeof collection.title === 'string' && collection.title.trim() && labels.onlyIn
-					? labels.onlyIn.replace('%s', () => collection.title)
+				const hasOwner = typeof collection.owner === 'string' && collection.owner.trim();
+				const hasTitle = typeof collection.title === 'string' && collection.title.trim();
+				const label = hasOwner && hasTitle && labels.collectionOn
+					? labels.collectionOn.replace('%1$s', () => collection.title).replace('%2$s', () => collection.owner)
+					: (hasTitle ? collection.title : collection.owner);
+				return name !== 'both' && typeof label === 'string' && label.trim() && labels.onlyIn
+					? labels.onlyIn.replace('%s', () => label)
 					: labels[name];
 			};
 			Object.entries(groups).forEach(([name, items]) => {

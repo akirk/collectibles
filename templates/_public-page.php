@@ -92,16 +92,16 @@ if ( $coll_public_data && $coll_public_data['detail'] ) {
 	<?php endif; ?>
 	<div class="coll-public-browser">
 	<?php if ( ! $coll_public_data['detail'] ) : ?>
-		<input class="screen-reader-text" type="radio" name="coll_public_view" id="coll-public-gallery" checked>
-		<label class="button coll-public-view" for="coll-public-gallery"><?php echo esc_html__( 'Gallery', 'collectibles' ); ?></label>
-		<input class="screen-reader-text" type="radio" name="coll_public_view" id="coll-public-expanded">
-		<label class="button coll-public-view" for="coll-public-expanded"><?php echo esc_html__( 'Detailed', 'collectibles' ); ?></label>
 		<?php
 		if ( ! $coll_public_data['detail'] && ! $coll_public_preview ) {
 			$coll_local = $coll_public_data;
 			require __DIR__ . '/_collection-compare.php';
 		}
 		?>
+		<input class="screen-reader-text" type="radio" name="coll_public_view" id="coll-public-gallery" checked>
+		<label class="button coll-public-view" for="coll-public-gallery"><?php echo esc_html__( 'Gallery', 'collectibles' ); ?></label>
+		<input class="screen-reader-text" type="radio" name="coll_public_view" id="coll-public-expanded">
+		<label class="button coll-public-view" for="coll-public-expanded"><?php echo esc_html__( 'Detailed', 'collectibles' ); ?></label>
 
 	<?php endif; ?>
 	<div id="coll-public-items" style="--coll-thumb-ratio: <?php echo esc_attr( $coll_public_data['ratio'] ); ?>" class="<?php echo $coll_public_data['detail'] ? 'coll-public-detail' : 'item-grid'; ?>">
