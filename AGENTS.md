@@ -313,4 +313,7 @@ When comparing from a private collection, remote-only cards offer wishlist and
 owned actions. These POST public descriptive fields to the authorized new-item
 form with a collection-scoped nonce. The form allows only public, non-lot schema
 fields, sanitizes them and waits for the ordinary save before creating anything.
-Photos and private details are not copied. Public comparisons have no add actions.
+Photos and private details are not copied. Public comparisons have no direct add actions. Signed-in owners can follow a
+shortcut to compare in one of their matching private collections. The remote URL
+travels in a fragment and is remembered per page in tab session storage, so
+returning from an item restores the comparison without sending the URL to the server.

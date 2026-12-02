@@ -63,6 +63,9 @@ vm.runInNewContext(fs.readFileSync('assets/compare.js', 'utf8'), {
 	assert.equal(node('coll-compare-message').textContent, 'error');
 	assert.equal(node('button').disabled, false);
 	// Private comparison cards must not expose the expanded public detail/photo block.
+	const stored = new Map();
+	let restored = false;
+	node('coll-compare-form').requestSubmit = () => { restored = true; };
 	const privateLabels = JSON.parse(node('coll-compare-labels').textContent);
 	Object.assign(privateLabels, { addUrl: 'https://local.example/collectibles/1/item/new', addNonce: 'test-nonce', wishlist: 'Add to wishlist', owned: 'I own this' });
 	node('coll-compare-labels').textContent = JSON.stringify(privateLabels);
@@ -73,10 +76,14 @@ vm.runInNewContext(fs.readFileSync('assets/compare.js', 'utf8'), {
 	remote.items[0].photos = [{ thumbnail: 'https://example.org/photo.jpg' }];
 	vm.runInNewContext(fs.readFileSync('assets/compare.js', 'utf8'), {
 		document: { getElementById: node, createElement: () => ({ setAttribute(name, value) { this[name] = value; }, textContent: '', children: [], appendChild(child) { this.children.push(child); } }) },
+		window: { location: { pathname: '/collectibles/1/', hash: '#compare=' + encodeURIComponent('https://other.example/shared/') }, sessionStorage: { getItem: key => stored.get(key), setItem: (key, value) => stored.set(key, value) } },
 		URL, AbortController, setTimeout, clearTimeout,
 		fetch: async () => ({ ok: true, json: async () => remote })
 	});
+	assert.equal(restored, true, 'Comparison shortcut starts the comparison');
+	assert.equal(node('coll-compare-url').value, 'https://other.example/shared/');
 	await submit({ preventDefault() {} });
+	assert.equal(stored.get('coll-compare:/collectibles/1/'), 'https://other.example/shared/?format=json');
 	const privateCards = node('coll-public-items').children.filter(child => child.className === 'coll-public-card');
 	assert.equal(privateCards.length, 4);
 	privateCards.forEach(wrapper => {

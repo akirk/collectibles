@@ -68,6 +68,27 @@ if ( $coll_public_data && $coll_public_data['detail'] ) {
 				<p class="coll-public-description"><?php echo esc_html( $coll_public_data['description'] ); ?></p>
 			<?php endif; ?>
 		</div>
+		<?php if ( ! $coll_public_preview && is_user_logged_in() && current_user_can( 'edit_posts' ) ) : ?>
+			<div class="actions">
+				<?php foreach ( Collection::get_for_current_user() as $coll_compare_collection ) : ?>
+					<?php
+					if ( Collection::get_kind( $coll_compare_collection->ID ) !== $coll_public_data['kind'] || ! current_user_can( 'edit_post', $coll_compare_collection->ID ) ) {
+						continue; }
+					?>
+					<a class="button" href="<?php echo esc_url( App::get_url( $coll_compare_collection->ID ) . '#compare=' . rawurlencode( $coll_public_data['url'] ) ); ?>">
+						<?php
+						echo esc_html(
+							sprintf(
+							/* translators: %s: the user's collection title. */
+								__( 'Compare and add to %s', 'collectibles' ),
+								$coll_compare_collection->post_title
+							)
+						);
+						?>
+					</a>
+				<?php endforeach; ?>
+			</div>
+		<?php endif; ?>
 	</header>
 	<?php if ( ! $coll_public_data['items'] ) : ?>
 		<section class="empty-state"><p><?php echo esc_html__( 'No items are shared here yet.', 'collectibles' ); ?></p></section>

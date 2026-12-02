@@ -176,6 +176,10 @@
 				});
 			});
 			message.textContent = '';
+			// Keep the remote URL in this tab, including when returning from an item.
+			if (typeof window !== 'undefined') {
+				try { window.sessionStorage.setItem('coll-compare:' + window.location.pathname, url.href); } catch (error) { /* Storage may be disabled. */ }
+			}
 		} catch (error) {
 			message.textContent = labels.error;
 		} finally {
@@ -183,4 +187,16 @@
 			button.disabled = false;
 		}
 	});
+	if (typeof window !== 'undefined') {
+		let comparisonUrl = '';
+		try {
+			comparisonUrl = window.location.hash.startsWith('#compare=')
+				? decodeURIComponent(window.location.hash.slice(9))
+				: window.sessionStorage.getItem('coll-compare:' + window.location.pathname);
+		} catch (error) { /* Malformed fragments or disabled storage leave the form usable. */ }
+		if (comparisonUrl && safeUrl(comparisonUrl)) {
+			document.getElementById('coll-compare-url').value = comparisonUrl;
+			form.requestSubmit();
+		}
+	}
 }());
