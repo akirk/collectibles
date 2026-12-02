@@ -16,6 +16,14 @@ wp_enqueue_script( 'collectibles-shared-add', App::get_asset_url( 'shared-add.js
 wp_enqueue_script( 'collectibles-cards', App::get_asset_url( 'item-cards.js' ), array(), (string) filemtime( dirname( __DIR__ ) . '/assets/item-cards.js' ), true );
 wp_enqueue_style( 'collectibles-public', App::get_asset_url( 'collectibles.css' ), array(), (string) filemtime( dirname( __DIR__ ) . '/assets/collectibles.css' ) );
 $coll_public_title = $coll_public_data ? $coll_public_data['title'] : __( 'Collection not available', 'collectibles' );
+if ( $coll_public_data && ! empty( $coll_public_data['owner'] ) ) {
+	$coll_public_title = sprintf(
+		/* translators: 1: collection title, 2: collection owner's display name. */
+		__( '%1$s by %2$s', 'collectibles' ),
+		$coll_public_title,
+		$coll_public_data['owner']
+	);
+}
 if ( $coll_public_data && $coll_public_data['detail'] ) {
 	$coll_public_title = $coll_public_data['items'][0]['title'] . ' — ' . $coll_public_title;
 }
