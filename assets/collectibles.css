@@ -1697,8 +1697,14 @@ input[type="file"] {
 	outline-offset: 2px;
 }
 
+.coll-public-card {
+	display: flex;
+	flex-direction: column;
+	min-width: 0;
+}
+
 .coll-public-card .item-card {
-	height: 100%;
+	flex: 1;
 }
 
 .coll-card-flip:not(:disabled)[data-coll-curl-ready]::before,
