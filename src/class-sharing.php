@@ -134,7 +134,7 @@ class Sharing {
 	 * @return array<int,array{title:string,url:string}>
 	 */
 	public static function get_reporting_links(): array {
-		if ( false ) {
+		if ( ! self::directory_enabled() ) {
 			return array();
 		}
 		return array_map(
