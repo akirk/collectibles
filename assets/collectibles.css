@@ -1713,10 +1713,6 @@ input[type="file"] {
 	background: var(--coll-patina-soft);
 }
 
-.coll-public-view:has(+ input:checked) {
-	border-right-color: var(--coll-patina);
-}
-
 #coll-comparison-legend .coll-comparison-legend {
 	margin: 0.5rem 0 0;
 	padding: 0.85rem 0 0;
@@ -1729,7 +1725,6 @@ input[type="file"] {
 #coll-public-gallery:checked ~ .item-grid .coll-public-view[for="coll-public-gallery"],
 #coll-public-expanded:checked ~ .item-grid .coll-public-view[for="coll-public-expanded"] {
 	background: var(--coll-patina-soft);
-	border-color: var(--coll-patina);
 	color: var(--coll-ink);
 }
 
