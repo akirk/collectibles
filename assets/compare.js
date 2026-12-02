@@ -200,7 +200,13 @@
 				legend.appendChild(key);
 			});
 			legend.appendChild(element('span', 'coll-comparison-legend-description', labels.legend));
-			contents.appendChild(legend);
+			const legendSlot = document.getElementById('coll-comparison-legend');
+			if (legendSlot) {
+				legendSlot.replaceChildren(legend);
+				legendSlot.hidden = false;
+			} else {
+				contents.appendChild(legend);
+			}
 			grid.appendChild(contents);
 			const groupLabel = name => {
 				const collection = name === 'local' ? local : remote;

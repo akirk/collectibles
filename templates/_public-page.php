@@ -108,9 +108,15 @@ if ( $coll_public_data && $coll_public_data['detail'] ) {
 		}
 		?>
 		<input class="screen-reader-text" type="radio" name="coll_public_view" id="coll-public-gallery" checked>
-		<label class="button coll-public-view" for="coll-public-gallery"><?php echo esc_html__( 'Gallery', 'collectibles' ); ?></label>
+		<label class="coll-public-view" for="coll-public-gallery" title="<?php echo esc_attr__( 'Gallery view', 'collectibles' ); ?>">
+			<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round" aria-hidden="true" focusable="false"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/></svg>
+			<span class="screen-reader-text"><?php echo esc_html__( 'Gallery view', 'collectibles' ); ?></span>
+		</label>
 		<input class="screen-reader-text" type="radio" name="coll_public_view" id="coll-public-expanded">
-		<label class="button coll-public-view" for="coll-public-expanded"><?php echo esc_html__( 'Detailed', 'collectibles' ); ?></label>
+		<label class="coll-public-view" for="coll-public-expanded" title="<?php echo esc_attr__( 'Detailed view', 'collectibles' ); ?>">
+			<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><rect x="3" y="3" width="5" height="7" rx="1"/><rect x="3" y="14" width="5" height="7" rx="1"/><path d="M12 4h9M12 8h6M12 15h9M12 19h6"/></svg>
+			<span class="screen-reader-text"><?php echo esc_html__( 'Detailed view', 'collectibles' ); ?></span>
+		</label>
 
 	<?php endif; ?>
 	<div id="coll-public-items" style="--coll-thumb-ratio: <?php echo esc_attr( $coll_public_data['ratio'] ); ?>" class="<?php echo $coll_public_data['detail'] ? 'coll-public-detail' : 'item-grid'; ?>">

@@ -26,7 +26,7 @@ remote.items[1].url = 'javascript:alert(1)';
 remote.items[1].photos = [{ thumbnail: 'javascript:alert(1)' }];
 let requested;
 vm.runInNewContext(fs.readFileSync('assets/compare.js', 'utf8'), {
-	document: { getElementById: node, createElement, createElementNS: createElement },
+	document: { getElementById: id => id === 'coll-comparison-legend' ? null : node(id), createElement, createElementNS: createElement },
 	URL, AbortController, setTimeout, clearTimeout,
 	fetch: async (url, options) => { requested = { url, options }; return { ok: true, json: async () => remote }; }
 });
@@ -102,7 +102,7 @@ vm.runInNewContext(fs.readFileSync('assets/compare.js', 'utf8'), {
 	remote = { version: 1, kind: 'coins', title: 'My LEGO', owner: '<b>Oskar</b>', items: [item('Remote', 'KM 3')] };
 	remote.items[0].photos = [{ thumbnail: 'https://example.org/photo.jpg' }];
 	vm.runInNewContext(fs.readFileSync('assets/compare.js', 'utf8'), {
-		document: { getElementById: node, createElement, createElementNS: createElement },
+		document: { getElementById: id => id === 'coll-comparison-legend' ? null : node(id), createElement, createElementNS: createElement },
 		window: { location: { pathname: '/collectibles/1/', hash: '#compare=' + encodeURIComponent('https://other.example/shared/') }, sessionStorage: { getItem: key => stored.get(key), setItem: (key, value) => stored.set(key, value) } },
 		URL, AbortController, setTimeout, clearTimeout,
 		fetch: async () => ({ ok: true, json: async () => remote })

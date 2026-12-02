@@ -1615,7 +1615,7 @@ input[type="file"] {
 	display: flex;
 	flex-direction: column;
 	gap: 8px;
-	flex: 1 1 24rem;
+	flex: 1 1 100%;
 	min-width: 0;
 	padding: 20px 24px;
 	border: 1px solid var(--coll-line);
@@ -1687,7 +1687,41 @@ input[type="file"] {
 }
 
 .coll-public-view {
+	display: inline-flex;
+	align-items: center;
+	justify-content: center;
+	width: 44px;
+	height: 44px;
+	margin-top: 0.5rem;
+	border: 1px solid var(--coll-line-strong);
+	background: var(--coll-paper);
+	color: var(--coll-ink-soft);
 	cursor: pointer;
+}
+
+.coll-public-view[for="coll-public-gallery"] {
+	margin-left: auto;
+	border-radius: var(--coll-radius-sm) 0 0 var(--coll-radius-sm);
+}
+
+.coll-public-view[for="coll-public-expanded"] {
+	margin-left: -9px;
+	border-radius: 0 var(--coll-radius-sm) var(--coll-radius-sm) 0;
+}
+
+.coll-public-view:hover {
+	background: var(--coll-patina-soft);
+}
+
+.coll-public-view:has(+ input:checked) {
+	border-right-color: var(--coll-patina);
+}
+
+#coll-comparison-legend .coll-comparison-legend {
+	margin: 0.5rem 0 0;
+	padding: 0.85rem 0 0;
+	border-top: 1px solid var(--coll-line);
+	border-bottom: 0;
 }
 
 #coll-public-gallery:checked + label,

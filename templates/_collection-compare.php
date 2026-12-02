@@ -25,6 +25,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 </form>
 <?php if ( empty( $coll_private_compare ) ) : ?>
 	<p id="coll-compare-privacy" class="field-hint coll-comparison-privacy"><?php echo esc_html__( 'Comparison runs in your browser. The URL you enter is not sent to this collection’s owner.', 'collectibles' ); ?></p>
+	<div id="coll-comparison-legend" hidden></div>
 <?php endif; ?>
 <p id="coll-compare-message" role="status" aria-live="polite"></p>
 <script type="application/json" id="coll-compare-data"><?php echo wp_json_encode( $coll_local, JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT ); ?></script>
