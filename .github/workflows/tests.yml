@@ -50,6 +50,13 @@ jobs:
           php-version: '8.2'
           extensions: mysqli, intl, gd
           tools: composer, wp-cli
+      - name: Ensure WP-CLI is available
+        run: |
+          if ! command -v wp >/dev/null; then
+            curl --fail --location --retry 3 https://raw.githubusercontent.com/wp-cli/builds/gh-pages/phar/wp-cli.phar --output "$RUNNER_TEMP/wp"
+            chmod +x "$RUNNER_TEMP/wp"
+            echo "$RUNNER_TEMP" >> "$GITHUB_PATH"
+          fi
       - name: Install production dependencies
         run: composer install --no-dev --prefer-dist --no-interaction
       - name: Create runner-local WordPress and editor
