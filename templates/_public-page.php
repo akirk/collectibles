@@ -12,6 +12,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
 wp_enqueue_script( 'collectibles-compare', App::get_asset_url( 'compare.js' ), array(), (string) filemtime( dirname( __DIR__ ) . '/assets/compare.js' ), true );
+wp_enqueue_script( 'collectibles-shared-add', App::get_asset_url( 'shared-add.js' ), array(), (string) filemtime( dirname( __DIR__ ) . '/assets/shared-add.js' ), true );
 wp_enqueue_script( 'collectibles-cards', App::get_asset_url( 'item-cards.js' ), array(), (string) filemtime( dirname( __DIR__ ) . '/assets/item-cards.js' ), true );
 wp_enqueue_style( 'collectibles-public', App::get_asset_url( 'collectibles.css' ), array(), (string) filemtime( dirname( __DIR__ ) . '/assets/collectibles.css' ) );
 $coll_public_title = $coll_public_data ? $coll_public_data['title'] : __( 'Collection not available', 'collectibles' );
@@ -33,6 +34,23 @@ if ( $coll_public_data && $coll_public_data['detail'] ) {
 </head>
 <body class="coll-public">
 <main class="shell">
+<?php if ( ! $coll_public_preview && $coll_public_data ) : ?>
+	<section id="coll-shared-add" hidden>
+		<?php if ( ! empty( $coll_add_collection_id ) ) : ?>
+			<form method="post" action="<?php echo esc_url( App::get_url( $coll_add_collection_id . '/item/new' ) ); ?>">
+				<input type="hidden" name="coll_action" value="shared_prefill">
+				<input type="hidden" name="coll_nonce" value="<?php echo esc_attr( wp_create_nonce( 'coll_shared_prefill_' . $coll_add_collection_id ) ); ?>">
+				<input type="hidden" name="coll_shared_item">
+				<input type="hidden" name="coll_shared_status">
+				<button class="button" type="submit"><?php echo esc_html__( 'Review item to add', 'collectibles' ); ?></button>
+			</form>
+		<?php elseif ( ! is_user_logged_in() ) : ?>
+			<a class="button" data-coll-add-login href="<?php echo esc_url( wp_login_url() ); ?>"><?php echo esc_html__( 'Sign in to add to your collection', 'collectibles' ); ?></a>
+		<?php else : ?>
+			<p class="notice"><?php echo esc_html__( 'Sign in as the owner of this collection to add an item.', 'collectibles' ); ?></p>
+		<?php endif; ?>
+	</section>
+<?php endif; ?>
 <?php if ( $coll_public_preview ) : ?>
 	<section class="notice coll-public-preview">
 		<p><strong><?php echo esc_html__( 'Public preview', 'collectibles' ); ?></strong> — <?php echo esc_html__( 'Only you can see this preview. No sharing settings have been changed.', 'collectibles' ); ?></p>
@@ -68,27 +86,6 @@ if ( $coll_public_data && $coll_public_data['detail'] ) {
 				<p class="coll-public-description"><?php echo esc_html( $coll_public_data['description'] ); ?></p>
 			<?php endif; ?>
 		</div>
-		<?php if ( ! $coll_public_preview && is_user_logged_in() && current_user_can( 'edit_posts' ) ) : ?>
-			<div class="actions">
-				<?php foreach ( Collection::get_for_current_user() as $coll_compare_collection ) : ?>
-					<?php
-					if ( Collection::get_kind( $coll_compare_collection->ID ) !== $coll_public_data['kind'] || ! current_user_can( 'edit_post', $coll_compare_collection->ID ) ) {
-						continue; }
-					?>
-					<a class="button" href="<?php echo esc_url( App::get_url( $coll_compare_collection->ID ) . '#compare=' . rawurlencode( $coll_public_data['url'] ) ); ?>">
-						<?php
-						echo esc_html(
-							sprintf(
-							/* translators: %s: the user's collection title. */
-								__( 'Compare and add to %s', 'collectibles' ),
-								$coll_compare_collection->post_title
-							)
-						);
-						?>
-					</a>
-				<?php endforeach; ?>
-			</div>
-		<?php endif; ?>
 	</header>
 	<?php if ( ! $coll_public_data['items'] ) : ?>
 		<section class="empty-state"><p><?php echo esc_html__( 'No items are shared here yet.', 'collectibles' ); ?></p></section>
@@ -157,6 +154,6 @@ if ( $coll_public_data && $coll_public_data['detail'] ) {
 	</div>
 <?php endif; ?>
 </main>
-<?php wp_scripts()->do_items( array( 'collectibles-cards', 'collectibles-compare' ) ); ?>
+<?php wp_scripts()->do_items( array( 'collectibles-cards', 'collectibles-compare', 'collectibles-shared-add' ) ); ?>
 </body>
 </html>

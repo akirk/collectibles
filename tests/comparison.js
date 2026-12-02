@@ -13,13 +13,14 @@ const node = id => {
 };
 const local = { version: 1, kind: 'coins', items: [item('Local title', 'KM 1'), item('Local only', 'KM 2'), item('Title match', '')] };
 node('coll-compare-data').textContent = JSON.stringify(local);
-node('coll-public-items').children = local.items.map((item, index) => ({ original: index }));
-node('coll-compare-labels').textContent = JSON.stringify({ both: 'Both', local: 'Local', remote: 'Remote', loading: 'loading', done: 'done', error: 'error', kind: 'kind' });
+node('coll-public-items').children = local.items.map((item, index) => ({ original: index, children: [], appendChild(child) { child.remove = () => { this.children = this.children.filter(value => value !== child); }; this.children.push(child); }, querySelectorAll() { return this.children; } }));
+node('coll-compare-labels').textContent = JSON.stringify({ both: 'Both', local: 'Local', remote: 'Remote', loading: 'loading', done: 'done', wishlist: 'Add to wishlist', owned: 'I own this', error: 'error', kind: 'kind' });
 node('coll-compare-url').value = 'https://other.example/collectibles/test/';
 let submit;
 node('coll-compare-form').addEventListener = (name, callback) => { submit = callback; };
 node('coll-compare-form').querySelector = () => node('button');
 let remote = { version: 1, kind: 'coins', items: [item('Different title', 'km 1'), item('<script>remote only</script>', 'KM 3'), item(' title MATCH ', '')] };
+remote.url = 'https://other.example/collectibles/mine/';
 remote.items[1].url = 'javascript:alert(1)';
 remote.items[1].photos = [{ thumbnail: 'javascript:alert(1)' }];
 let requested;
@@ -46,6 +47,17 @@ vm.runInNewContext(fs.readFileSync('assets/compare.js', 'utf8'), {
 	assert.equal(grouped[2].original, 0);
 	assert.equal(grouped[3].original, 2);
 	assert.equal(grouped[5].original, 1);
+	const publicActions = grouped[5].children.find(child => child.className === 'coll-comparison-add-actions');
+	assert.equal(publicActions.children.length, 2);
+	const wishlistUrl = new URL(publicActions.children[0].href);
+	assert.equal(wishlistUrl.origin + wishlistUrl.pathname, 'https://other.example/collectibles/test/');
+	assert.equal(wishlistUrl.searchParams.has('format'), false);
+	const addition = JSON.parse(decodeURIComponent(wishlistUrl.hash.slice(10)));
+	assert.equal(addition.title, 'Local only');
+	assert.equal(addition.status, 'wanted');
+	assert.equal(addition.kind, local.kind);
+	assert.equal(publicActions.children[0].referrerPolicy, 'no-referrer');
+
 	const remoteCard = grouped[7];
 	assert.equal(remoteCard.className, 'coll-public-card');
 	assert.equal(remoteCard.children[0].children[0].children[0].href, undefined);

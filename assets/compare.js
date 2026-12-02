@@ -3,6 +3,7 @@
 	'use strict';
 	const form = document.getElementById('coll-compare-form');
 	if (!form) return;
+	if (typeof window !== 'undefined' && window.location.hash.startsWith('#coll-add=')) return;
 	const local = JSON.parse(document.getElementById('coll-compare-data').textContent);
 	const labels = JSON.parse(document.getElementById('coll-compare-labels').textContent);
 	const message = document.getElementById('coll-compare-message');
@@ -115,6 +116,18 @@
 		wrapper.appendChild(card);
 		return wrapper;
 	};
+	const addLinks = (card, item, destination) => {
+		const actions = element('div', 'coll-comparison-add-actions');
+		['wanted', 'owned'].forEach(status => {
+			const link = element('a', 'button', status === 'wanted' ? labels.wishlist : labels.owned);
+			const url = new URL(destination);
+			url.hash = 'coll-add=' + encodeURIComponent(JSON.stringify({ kind: local.kind, title: item.title, fields: item.fields, status }));
+			link.href = url.href;
+			link.referrerPolicy = 'no-referrer';
+			actions.appendChild(link);
+		});
+		card.appendChild(actions);
+	};
 	const normalize = value => String(value || '').normalize('NFKC').trim().replace(/\s+/g, ' ').toLowerCase();
 	if (privateComparison) local.items.forEach(item => originalCards.push(remoteCard(item)));
 	const key = item => {
@@ -151,6 +164,10 @@
 				local: local.items.filter(item => !remoteKeys.has(key(item))),
 				remote: remote.items.filter(item => !localKeys.has(key(item)))
 			};
+			// Remove old actions when the user compares with a different collection.
+			originalCards.forEach(card => {
+				if (card.querySelectorAll) card.querySelectorAll('.coll-comparison-add-actions').forEach(actions => actions.remove());
+			});
 			grid.replaceChildren();
 			grid.hidden = false;
 			if (privateComparison) {
@@ -172,6 +189,11 @@
 				grid.appendChild(heading);
 				items.forEach(item => {
 					const card = name === 'remote' ? remoteCard(item, true) : originalCards[local.items.indexOf(item)];
+					if (!privateComparison && name === 'local') {
+						const destination = new URL(url.href);
+						destination.searchParams.delete('format');
+						addLinks(card, item, destination.href);
+					}
 					grid.appendChild(card);
 				});
 			});
