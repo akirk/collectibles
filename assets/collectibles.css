@@ -1987,7 +1987,6 @@ input[type="file"] {
 	padding: 0;
 	border: 1px solid var(--coll-line);
 	border-radius: var(--coll-radius-sm);
-	background: var(--coll-paper);
 	color: var(--coll-patina);
 	cursor: pointer;
 }
@@ -2026,7 +2025,6 @@ input[type="file"] {
 .coll-comparison-legend-key .coll-comparison-add-icon {
 	width: 24px;
 	height: 24px;
-	background: var(--coll-paper);
 	color: var(--coll-patina);
 	cursor: default;
 }
