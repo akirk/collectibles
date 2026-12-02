@@ -34,7 +34,7 @@ echo wp_json_encode(
 		'contents'     => __( 'Comparison sections', 'collectibles' ),
 		'both'         => __( 'In both collections', 'collectibles' ),
 		/* translators: 1: collection title, 2: collection owner name. */
-		'collectionOn' => __( '%1$s on %2$s', 'collectibles' ),
+		'collectionOn' => __( '%1$s by %2$s', 'collectibles' ),
 		/* translators: %s: collection title and owner name. */
 		'onlyIn'       => __( 'Only in %s', 'collectibles' ),
 		'local'        => ! empty( $coll_private_compare ) ? __( 'Only in your collection', 'collectibles' ) : __( 'Only in this collection', 'collectibles' ),
