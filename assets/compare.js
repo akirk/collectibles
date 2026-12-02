@@ -192,7 +192,15 @@
 			contentsTitle.id = 'coll-comparison-toc-title';
 			contents.setAttribute('aria-labelledby', contentsTitle.id);
 			contents.appendChild(contentsTitle);
-			contents.appendChild(element('p', 'coll-comparison-legend', labels.legend));
+			const legend = element('p', 'coll-comparison-legend');
+			['wanted', 'owned'].forEach(status => {
+				const key = element('span', 'coll-comparison-legend-key');
+				key.appendChild(addIcon('span', status));
+				key.appendChild(element('span', '', status === 'wanted' ? labels.wishlist : labels.owned));
+				legend.appendChild(key);
+			});
+			legend.appendChild(element('span', 'coll-comparison-legend-description', labels.legend));
+			contents.appendChild(legend);
 			grid.appendChild(contents);
 			const groupLabel = name => {
 				const collection = name === 'local' ? local : remote;

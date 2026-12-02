@@ -1898,9 +1898,27 @@ input[type="file"] {
 }
 
 .coll-comparison-legend {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: 0.5rem 1rem;
 	flex-basis: 100%;
 	margin: 0;
 	font-size: 0.85rem;
 	font-weight: normal;
 	color: var(--coll-ink-soft);
+}
+
+.coll-comparison-legend-key {
+	display: inline-flex;
+	align-items: center;
+	gap: 0.5rem;
+}
+
+.coll-comparison-legend-key .coll-comparison-add-icon {
+	cursor: default;
+}
+
+.coll-comparison-legend-description {
+	flex-basis: 100%;
 }

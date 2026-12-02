@@ -30,7 +30,7 @@ echo wp_json_encode(
 		'addNonce' => ! empty( $coll_private_compare ) ? wp_create_nonce( 'coll_shared_prefill_' . $coll_collection_id ) : '',
 		'wishlist' => __( 'Add to wishlist', 'collectibles' ),
 		'owned'    => __( 'I own this', 'collectibles' ),
-		'legend'   => ! empty( $coll_private_compare ) ? __( '☆ Add to wishlist · ✓ I own this. Use these icons to review and save an item in your collection.', 'collectibles' ) : __( '☆ Add to wishlist · ✓ I own this. These icons take you back to your collection to review and save the item.', 'collectibles' ),
+		'legend'   => ! empty( $coll_private_compare ) ? __( 'Use these buttons below to review and save an item in your collection.', 'collectibles' ) : __( 'Use these buttons below to return to your collection to review and save the item.', 'collectibles' ),
 		'contents' => __( 'Comparison sections', 'collectibles' ),
 		'both'     => __( 'In both collections', 'collectibles' ),
 		/* translators: %s: public collection title. */
