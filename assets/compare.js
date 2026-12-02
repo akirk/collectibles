@@ -9,6 +9,7 @@
 	const message = document.getElementById('coll-compare-message');
 	const grid = document.getElementById('coll-public-items');
 	const originalCards = Array.from(grid.children);
+	const viewLabels = Array.from(document.querySelectorAll('.coll-public-view'));
 	const privateComparison = form.dataset && form.dataset.private === '1';
 	if (privateComparison) {
 		const trigger = document.getElementById('coll-compare-prompt');
@@ -238,6 +239,9 @@
 					grid.appendChild(card);
 				});
 			});
+			const viewControls = element('span', 'coll-comparison-views');
+			viewLabels.forEach(label => viewControls.appendChild(label));
+			if (viewControls.children.length) contents.appendChild(viewControls);
 			message.textContent = '';
 			// Keep the remote URL in this tab, including when returning from an item.
 			if (typeof window !== 'undefined') {
