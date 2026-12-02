@@ -320,3 +320,9 @@ rendered. On the receiving site, an authenticated owner gets the same authorized
 prefill form; guests get a sign-in link preserving the fragment. Comparison URLs
 are remembered per page in tab session storage, so returning from an item
 restores the comparison without sending the URL to the server.
+
+Comparison add actions use labeled star/check icons inside each card heading.
+Shared Numista and Rebrickable IDs are public schema fields; an authorized
+shared prefill seeds the configured provider lookup input (Rebrickable falls
+back to the LEGO catalog number). Fetch stays explicit, and catalogue submits
+preserve the draft status and fields outside Rebrickable bulk mode.

@@ -330,6 +330,13 @@ if ( 'shared_prefill' === $coll_action && $coll_is_new && ! $coll_not_found && !
 				}
 			}
 
+			if ( $coll_can_rebrickable && '' !== Rebrickable::get_api_key() ) {
+				$coll_lookup_ref = Rebrickable::parse_id( (string) ( ! empty( $coll_values['rebrickable_id'] ) ? $coll_values['rebrickable_id'] : ( $coll_values['catalog_number'] ?? '' ) ) );
+			} elseif ( $coll_can_look_up && Numista::has_api_key() ) {
+				$coll_lookup_id  = Numista::parse_id( (string) ( $coll_values['numista_id'] ?? '' ) );
+				$coll_lookup_ref = $coll_lookup_id ? (string) $coll_lookup_id : '';
+			}
+
 			$coll_values['status'] = isset( $_POST['coll_shared_status'] ) && Schema::STATUS_WANTED === $_POST['coll_shared_status'] ? Schema::STATUS_WANTED : Schema::STATUS_OWNED;
 			$coll_form_notice      = __( 'Review the shared details and save to add this item to your collection.', 'collectibles' );
 		}

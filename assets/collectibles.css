@@ -1867,7 +1867,27 @@ input[type="file"] {
 
 .coll-comparison-add-actions {
 	display: flex;
-	flex-wrap: wrap;
-	gap: 0.5rem;
-	padding: 0.75rem;
+	flex-shrink: 0;
+	gap: 0.25rem;
+	margin: 0 0 0 auto;
+}
+
+.coll-comparison-add-icon {
+	display: inline-flex;
+	align-items: center;
+	justify-content: center;
+	width: 44px;
+	height: 44px;
+	padding: 0;
+	border: 1px solid var(--coll-line);
+	border-radius: var(--coll-radius-sm);
+	background: var(--coll-paper);
+	color: var(--coll-patina);
+	cursor: pointer;
+}
+
+.coll-comparison-add-icon:hover,
+.coll-comparison-add-icon:focus-visible {
+	background: var(--coll-patina-soft);
+	color: var(--coll-ink);
 }

@@ -33,6 +33,19 @@
 			return ['https:', 'http:'].includes(url.protocol) && !url.username && !url.password ? url.href : '';
 		} catch (error) { return ''; }
 	};
+	const addIcon = (tag, status) => {
+		const label = status === 'wanted' ? labels.wishlist : labels.owned;
+		const control = element(tag, 'coll-comparison-add-icon');
+		control.title = label;
+		control.setAttribute('aria-label', label);
+		const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+		Object.entries({ width: '18', height: '18', viewBox: '0 0 24 24', fill: 'none', stroke: 'currentColor', 'stroke-width': '1.7', 'stroke-linecap': 'round', 'stroke-linejoin': 'round', 'aria-hidden': 'true', focusable: 'false' }).forEach(([name, value]) => svg.setAttribute(name, value));
+		const path = document.createElementNS('http://www.w3.org/2000/svg', 'path');
+		path.setAttribute('d', status === 'wanted' ? 'm12 3 2.8 5.7 6.2.9-4.5 4.4 1.1 6.2L12 17.3l-5.6 2.9 1.1-6.2L3 9.6l6.2-.9Z' : 'M5 12l4 4L19 6');
+		svg.appendChild(path);
+		control.appendChild(svg);
+		return control;
+	};
 	const remoteCard = (item, canAdd = false) => {
 		const wrapper = element('div', 'coll-public-card');
 		const card = element('article', 'item-card');
@@ -90,7 +103,7 @@
 		}
 		if (!privateComparison) body.appendChild(expanded);
 		if (privateComparison && canAdd && labels.addUrl) {
-			const actions = element('form', 'item-card-actions');
+			const actions = element('form', 'coll-comparison-add-actions');
 			actions.method = 'post';
 			actions.action = labels.addUrl;
 			const hidden = (name, value) => {
@@ -104,13 +117,13 @@
 			hidden('coll_nonce', labels.addNonce);
 			hidden('coll_shared_item', JSON.stringify({ title: item.title, fields: item.fields }));
 			['wanted', 'owned'].forEach(status => {
-				const button = element('button', 'button', status === 'wanted' ? labels.wishlist : labels.owned);
+				const button = addIcon('button', status);
 				button.type = 'submit';
 				button.name = 'coll_shared_status';
 				button.value = status;
 				actions.appendChild(button);
 			});
-			body.appendChild(actions);
+			heading.appendChild(actions);
 		}
 		card.appendChild(body);
 		wrapper.appendChild(card);
@@ -119,14 +132,14 @@
 	const addLinks = (card, item, destination) => {
 		const actions = element('div', 'coll-comparison-add-actions');
 		['wanted', 'owned'].forEach(status => {
-			const link = element('a', 'button', status === 'wanted' ? labels.wishlist : labels.owned);
+			const link = addIcon('a', status);
 			const url = new URL(destination);
 			url.hash = 'coll-add=' + encodeURIComponent(JSON.stringify({ kind: local.kind, title: item.title, fields: item.fields, status }));
 			link.href = url.href;
 			link.referrerPolicy = 'no-referrer';
 			actions.appendChild(link);
 		});
-		card.appendChild(actions);
+		(card.querySelector('.item-card-heading') || card.querySelector('.item-card-body')).appendChild(actions);
 	};
 	const normalize = value => String(value || '').normalize('NFKC').trim().replace(/\s+/g, ' ').toLowerCase();
 	if (privateComparison) local.items.forEach(item => originalCards.push(remoteCard(item)));

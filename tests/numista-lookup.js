@@ -4,13 +4,14 @@ const fs = require( 'node:fs' );
 const vm = require( 'node:vm' );
 let onFormData;
 const itemForm = {};
-const lookup = { addEventListener: ( name, callback ) => {
+const lookup = { querySelector: () => null, addEventListener: ( name, callback ) => {
 	assert.equal( name, 'formdata' );
 	onFormData = callback;
 } };
 const values = [
 	[ 'coll_name', 'My typed title' ],
 	[ 'coll_field_year', '1984' ],
+	[ 'coll_field_status', 'wanted' ],
 	[ 'coll_notes', 'Personal notes' ],
 	[ 'coll_numista_source', 'signed-original-source' ],
 	[ 'coll_lot[0][quantity]', '2' ],
@@ -20,7 +21,7 @@ const values = [
 	[ 'coll_photo_front', { name: 'photo.jpg' } ]
 ];
 const document = {
-	querySelectorAll: selector => selector === '[data-coll-numista-lookup]' ? [ lookup ] : [],
+	querySelectorAll: selector => selector === '[data-coll-numista-lookup], [data-coll-rebrickable-lookup]' ? [ lookup ] : [],
 	querySelector: selector => selector === '[data-coll-item-form]' ? itemForm : null,
 	addEventListener: () => {}
 };
@@ -36,6 +37,7 @@ onFormData( { formData: { append: ( name, value ) => {
 } } } );
 assert.equal( submitted.get( 'coll_name' ), 'My typed title' );
 assert.equal( submitted.get( 'coll_field_year' ), '1984' );
+assert.equal( submitted.get( 'coll_field_status' ), 'wanted' );
 assert.equal( submitted.get( 'coll_notes' ), 'Personal notes' );
 assert.equal( submitted.get( 'coll_numista_source' ), 'signed-original-source' );
 assert.equal( submitted.get( 'coll_lot[0][quantity]' ), '2' );

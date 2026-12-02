@@ -6,6 +6,7 @@ const vm = require('node:vm');
 const item = (title, catalog, year = '2000') => ({ title, fields: [
 	{ key: 'catalog_number', raw: catalog }, { key: 'origin_code', raw: 'at' }, { key: 'year', raw: year }
 ] });
+const createElement = () => ({ setAttribute(name, value) { this[name] = value; }, textContent: '', children: [], appendChild(child) { this.children.push(child); } });
 const nodes = new Map();
 const node = id => {
 	if (!nodes.has(id)) nodes.set(id, { textContent: '', children: [], appendChild(child) { this.children.push(child); }, replaceChildren() { this.children = []; } });
@@ -13,7 +14,7 @@ const node = id => {
 };
 const local = { version: 1, kind: 'coins', items: [item('Local title', 'KM 1'), item('Local only', 'KM 2'), item('Title match', '')] };
 node('coll-compare-data').textContent = JSON.stringify(local);
-node('coll-public-items').children = local.items.map((item, index) => ({ original: index, children: [], appendChild(child) { child.remove = () => { this.children = this.children.filter(value => value !== child); }; this.children.push(child); }, querySelectorAll() { return this.children; } }));
+node('coll-public-items').children = local.items.map((item, index) => ({ original: index, children: [], appendChild(child) { child.remove = () => { this.children = this.children.filter(value => value !== child); }; this.children.push(child); }, querySelectorAll() { return this.children; }, querySelector() { return this; } }));
 node('coll-compare-labels').textContent = JSON.stringify({ both: 'Both', local: 'Local', remote: 'Remote', loading: 'loading', done: 'done', wishlist: 'Add to wishlist', owned: 'I own this', error: 'error', kind: 'kind' });
 node('coll-compare-url').value = 'https://other.example/collectibles/test/';
 let submit;
@@ -25,7 +26,7 @@ remote.items[1].url = 'javascript:alert(1)';
 remote.items[1].photos = [{ thumbnail: 'javascript:alert(1)' }];
 let requested;
 vm.runInNewContext(fs.readFileSync('assets/compare.js', 'utf8'), {
-	document: { getElementById: node, createElement: () => ({ setAttribute(name, value) { this[name] = value; }, textContent: '', children: [], appendChild(child) { this.children.push(child); } }) },
+	document: { getElementById: node, createElement, createElementNS: createElement },
 	URL, AbortController, setTimeout, clearTimeout,
 	fetch: async (url, options) => { requested = { url, options }; return { ok: true, json: async () => remote }; }
 });
@@ -49,6 +50,9 @@ vm.runInNewContext(fs.readFileSync('assets/compare.js', 'utf8'), {
 	assert.equal(grouped[5].original, 1);
 	const publicActions = grouped[5].children.find(child => child.className === 'coll-comparison-add-actions');
 	assert.equal(publicActions.children.length, 2);
+	assert.equal(publicActions.children[0]['aria-label'], 'Add to wishlist');
+	assert.equal(publicActions.children[0].children[0]['aria-hidden'], 'true');
+	assert.equal(publicActions.children[1]['aria-label'], 'I own this');
 	const wishlistUrl = new URL(publicActions.children[0].href);
 	assert.equal(wishlistUrl.origin + wishlistUrl.pathname, 'https://other.example/collectibles/test/');
 	assert.equal(wishlistUrl.searchParams.has('format'), false);
@@ -87,7 +91,7 @@ vm.runInNewContext(fs.readFileSync('assets/compare.js', 'utf8'), {
 	remote = { version: 1, kind: 'coins', items: [item('Remote', 'KM 3')] };
 	remote.items[0].photos = [{ thumbnail: 'https://example.org/photo.jpg' }];
 	vm.runInNewContext(fs.readFileSync('assets/compare.js', 'utf8'), {
-		document: { getElementById: node, createElement: () => ({ setAttribute(name, value) { this[name] = value; }, textContent: '', children: [], appendChild(child) { this.children.push(child); } }) },
+		document: { getElementById: node, createElement, createElementNS: createElement },
 		window: { location: { pathname: '/collectibles/1/', hash: '#compare=' + encodeURIComponent('https://other.example/shared/') }, sessionStorage: { getItem: key => stored.get(key), setItem: (key, value) => stored.set(key, value) } },
 		URL, AbortController, setTimeout, clearTimeout,
 		fetch: async () => ({ ok: true, json: async () => remote })
@@ -102,7 +106,7 @@ vm.runInNewContext(fs.readFileSync('assets/compare.js', 'utf8'), {
 		const body = wrapper.children[0].children[1];
 		assert.equal(body.children.some(child => child.className === 'coll-public-expanded'), false);
 	});
-	const forms = privateCards.map(wrapper => wrapper.children[0].children[1].children.find(child => child.className === 'item-card-actions')).filter(Boolean);
+	const forms = privateCards.map(wrapper => wrapper.children[0].children[1].children[0].children.find(child => child.className === 'coll-comparison-add-actions')).filter(Boolean);
 	assert.equal(forms.length, 1, 'Only remote-only cards offer creation');
 	assert.equal(forms[0].method, 'post');
 	assert.equal(forms[0].action, privateLabels.addUrl);
