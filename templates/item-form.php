@@ -250,6 +250,13 @@ if ( ! $coll_not_found && ! $coll_forbidden && '' !== $coll_action ) {
 					}
 				}
 
+				if ( Books::supports_kind( $coll_kind ) && current_user_can( 'upload_files' ) && '' === $coll_upload_error ) {
+					$coll_book_cover = Books::import_photo( $coll_saved_id );
+					if ( is_wp_error( $coll_book_cover ) ) {
+						$coll_upload_error = $coll_book_cover->get_error_message();
+					}
+				}
+
 				// Bulk mode uses the same authorized save path, including photo imports.
 				if ( $coll_is_new && $coll_can_rebrickable && isset( $_POST['coll_bulk_save'] ) && '1' === $_POST['coll_bulk_save'] ) {
 					wp_send_json_success(

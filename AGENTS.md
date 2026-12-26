@@ -212,7 +212,10 @@ Series numbers are never inferred from titles, ranges or ambiguous memberships. 
 other entered fields and waits for the ordinary save. It also works through the
 catalog lookup ability. Successful API responses have a one-year expiry; a
 site-wide lock spaces uncached requests by at least one second. A 429 adds a
-one-minute cooldown. No covers are imported. Test offline in CI with
+one-minute cooldown. Saving a book with an ISBN and no photos imports a provider-issued cover ID
+from `covers.openlibrary.org`, as its front and featured photo. Existing photos
+win, unavailable covers are normal, and other import failures keep the book saved.
+The form and add-item ability share `Books::import_photo()`. Test offline in CI with
 `tests/books.php`; seed edition, author, work and series transients instead of calling the API.
 
 ### Geography

@@ -7,6 +7,8 @@
  * @package Collectibles
  */
 
+use Collectibles\Abilities;
+use Collectibles\Books;
 use Collectibles\Collection;
 use Collectibles\Item;
 use Collectibles\Rebrickable;
@@ -16,26 +18,28 @@ if ( ! defined( 'WP_CLI' ) || ! WP_CLI || ! current_user_can( 'upload_files' ) )
 	throw new RuntimeException( 'Run through WP-CLI as an editor with upload_files.' );
 }
 
-$coll_posts   = array();
-$coll_checks  = 0;
-$coll_calls   = array();
-$coll_status  = 200;
-$coll_id      = 'collphototest' . wp_rand( 100000, 999999 ) . '-1';
-$coll_cache   = 'coll_rebrickable_' . md5( 'sets/' . $coll_id );
-$coll_lock    = 'coll_offline_unused';
-$coll_fixture = array(
+$coll_posts      = array();
+$coll_checks     = 0;
+$coll_calls      = array();
+$coll_urls       = array();
+$coll_book_cache = 'coll_books_' . md5( 'isbn/9780140328721.json' );
+$coll_status     = 200;
+$coll_id         = 'collphototest' . wp_rand( 100000, 999999 ) . '-1';
+$coll_cache      = 'coll_rebrickable_' . md5( 'sets/' . $coll_id );
+$coll_lock       = 'coll_offline_unused';
+$coll_fixture    = array(
 	'set_num'     => $coll_id,
 	'name'        => 'Photo test',
 	'set_img_url' => 'https://cdn.rebrickable.com/media/sets/' . $coll_id . '/test.png',
 );
-$coll_dir     = sys_get_temp_dir() . '/collectibles-photos-' . wp_generate_uuid4();
-$coll_assert  = static function ( $condition, $message ) use ( &$coll_checks ) {
+$coll_dir        = sys_get_temp_dir() . '/collectibles-photos-' . wp_generate_uuid4();
+$coll_assert     = static function ( $condition, $message ) use ( &$coll_checks ) {
 	if ( ! $condition ) {
 		throw new RuntimeException( esc_html( $message ) );
 	}
 	++$coll_checks;
 };
-$coll_uploads = static function ( $uploads ) use ( $coll_dir ) {
+$coll_uploads    = static function ( $uploads ) use ( $coll_dir ) {
 	$uploads['path']    = $coll_dir;
 	$uploads['basedir'] = $coll_dir;
 	$uploads['url']     = 'https://example.org/photo-tests';
@@ -44,15 +48,16 @@ $coll_uploads = static function ( $uploads ) use ( $coll_dir ) {
 	$uploads['error']   = false;
 	return $uploads;
 };
-$coll_http    = static function ( $pre, $args ) use ( &$coll_calls, &$coll_status, &$coll_fixture ) {
+$coll_http       = static function ( $pre, $args, $url ) use ( &$coll_calls, &$coll_urls, &$coll_status, &$coll_fixture ) {
 	$coll_calls[] = microtime( true );
+	$coll_urls[]  = $url;
 	if ( ! empty( $args['stream'] ) ) {
 		// A tiny PNG fixture is enough to exercise WordPress's media validation.
 		file_put_contents( $args['filename'], base64_decode( 'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+a3ioAAAAASUVORK5CYII=' ) ); // phpcs:ignore WordPress.WP.AlternativeFunctions.file_system_operations_file_put_contents, WordPress.PHP.DiscouragedPHPFunctions.obfuscation_base64_decode -- Temporary PNG fixture.
 		return array(
 			'headers'  => array(),
 			'body'     => '',
-			'response' => array( 'code' => 200 ),
+			'response' => array( 'code' => $coll_status ),
 		);
 	}
 	return array(
@@ -112,6 +117,65 @@ try {
 	$coll_assert( is_wp_error( Rebrickable::import_photo( $coll_item ) ), 'Unauthorized users must be rejected.' );
 	wp_set_current_user( (int) get_post( $coll_item )->post_author );
 
+	// Reuse the existing streamed image fixture to exercise book cover imports.
+	$coll_books   = wp_insert_post(
+		array(
+			'post_type'   => Collection::POST_TYPE,
+			'post_status' => 'publish',
+			'post_title'  => 'Temporary book cover checks',
+		)
+	);
+	$coll_posts[] = $coll_books;
+	update_post_meta( $coll_books, 'kind', Schema::KIND_BOOKS );
+	$coll_book_data = array(
+		'title'  => 'Cover test',
+		'covers' => array( -1, 999999991 ),
+	);
+	set_transient( $coll_book_cache, $coll_book_data, HOUR_IN_SECONDS );
+	$coll_assert( 'https://covers.openlibrary.org/b/id/999999991-L.jpg?default=false' === Books::get_cover_url( '9780140328721' ), 'Cover lookup must ignore missing-cover markers and use the edition cover ID.' );
+	$coll_book_input = array(
+		'collection' => $coll_books,
+		'title'      => 'Cover test',
+		'request_id' => wp_generate_uuid4(),
+		'values'     => array( 'isbn' => '9780140328721' ),
+	);
+	$coll_before     = count( $coll_calls );
+	$coll_book       = Abilities::add_item( $coll_book_input );
+	$coll_assert( ! is_wp_error( $coll_book ), 'Creating a book must succeed with an available cover.' );
+	$coll_posts[] = $coll_book['id'];
+	$coll_cover   = Item::get_side_photo_id( $coll_book['id'], Item::FRONT_META_KEY );
+	$coll_assert( $coll_cover > 0 && (int) get_post_thumbnail_id( $coll_book['id'] ) === $coll_cover, 'The saved book must use a real imported attachment as its front and featured photo.' );
+	$coll_assert( (int) get_post( $coll_cover )->post_parent === $coll_book['id'] && 'https://openlibrary.org/isbn/9780140328721' === get_post_meta( $coll_cover, '_coll_catalog_source', true ), 'The cover must belong to the book and retain its Open Library source.' );
+	$coll_assert( count( $coll_calls ) === $coll_before + 1 && end( $coll_urls ) === 'https://covers.openlibrary.org/b/id/999999991-L.jpg?default=false', 'Saving must download only the known cover, without another metadata lookup.' );
+	$coll_before = count( $coll_calls );
+	$coll_retry  = Abilities::add_item( $coll_book_input );
+	$coll_assert( $coll_retry['id'] === $coll_book['id'] && false === $coll_retry['created'] && 0 === Books::import_photo( $coll_book['id'] ), 'Retries must preserve an existing book and its photo.' );
+	$coll_assert( count( $coll_calls ) === $coll_before && array( $coll_cover ) === Item::get_photo_ids( $coll_book['id'] ), 'Existing photos must prevent additional downloads and duplicate attachments.' );
+	wp_set_current_user( 0 );
+	$coll_assert( is_wp_error( Books::import_photo( $coll_book['id'] ) ), 'Unauthorized cover imports must be rejected.' );
+	wp_set_current_user( (int) get_post( $coll_book['id'] )->post_author );
+
+	foreach ( array(
+		'no cover'         => 200,
+		'removed cover'    => 404,
+		'provider failure' => 503,
+	) as $coll_case => $coll_code ) {
+		$coll_book_data['covers'] = 'no cover' === $coll_case ? array( -1 ) : array( 999999991 );
+		set_transient( $coll_book_cache, $coll_book_data, HOUR_IN_SECONDS );
+		$coll_status                   = $coll_code;
+		$coll_book_input['request_id'] = wp_generate_uuid4();
+		$coll_before                   = count( $coll_calls );
+		$coll_result                   = Abilities::add_item( $coll_book_input );
+		$coll_assert( ! is_wp_error( $coll_result ) && true === $coll_result['created'], 'An unavailable cover or provider failure must not undo the saved book.' );
+		$coll_posts[] = $coll_result['id'];
+		$coll_assert( array() === Item::get_photo_ids( $coll_result['id'] ), 'A failed or missing cover must not create an attachment.' );
+		$coll_assert( ( 503 === $coll_code ) === ( '' !== $coll_result['photo_warning'] ), 'Only a provider failure should report a cover warning; absent covers are normal.' );
+		if ( 'no cover' === $coll_case ) {
+			$coll_assert( count( $coll_calls ) === $coll_before, 'An edition without a cover must not issue an image request.' );
+		}
+	}
+	$coll_status = 200;
+
 	if ( Rebrickable::is_api_key_fixed() ) {
 		throw new RuntimeException( 'Rate checks require per-user credentials for isolation.' );
 	}
@@ -161,6 +225,7 @@ try {
 	delete_option( $coll_lock );
 	delete_transient( $coll_lock );
 	delete_transient( $coll_cache );
+	delete_transient( $coll_book_cache );
 	foreach ( array_reverse( $coll_posts ) as $coll_post ) {
 		wp_delete_post( $coll_post, true );
 	}

@@ -79,7 +79,9 @@ and language when available. It also resolves structured work series and imports
 numeric series positions when unambiguous. No account or API key is needed. Check
 the details against your copy before saving; missing series numbers stay manual. ISBNs accept spaces,
 hyphens and an optional ISBN prefix and are checked for valid check digits.
-Successful metadata lookups are cached for a year. No covers are imported.
+Successful metadata lookups are cached for a year. Saving a book with an ISBN and
+no photos automatically imports an available cover as its front and main photo.
+Your own uploaded photos take priority. Missing covers do not prevent saving.
 
 Coins and banknotes can be filled in from the Numista catalogue using API
 credentials you register for your own Numista account and enter under Settings.
@@ -272,7 +274,10 @@ Book lookups send the ISBN and any required author, work and series identifiers 
 `openlibrary.org`, which receives the server IP and a user agent identifying this
 plugin. No account or API key is required. Private notes, prices and photos are
 not sent. Successful records are cached locally for a year. Lookup only fills a
-draft for review; saving is explicit. No cover images are imported.
+draft for review; saving is explicit. Saving a book with an ISBN and no photos
+can download its cover from `covers.openlibrary.org` into the Media Library.
+The cover service receives the cover ID and server IP. Cover source links are
+stored on the attachment, and existing photos are preserved.
 
 [API documentation](https://openlibrary.org/developers/api) |
 [Terms and privacy](https://archive.org/about/terms.php)

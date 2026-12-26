@@ -13,6 +13,95 @@ namespace Collectibles;
 class Books {
 
 	/**
+	 * Find an edition's cover using a provider-issued cover ID, never a remote URL.
+	 *
+	 * @param string $reference ISBN.
+	 * @return string|\WP_Error Cover URL, empty when unavailable, or lookup error.
+	 */
+	public static function get_cover_url( string $reference ) {
+		$isbn = self::normalize_isbn( $reference );
+		if ( '' === $isbn ) {
+			return '';
+		}
+		$edition = self::request( 'isbn/' . $isbn . '.json' );
+		if ( is_wp_error( $edition ) ) {
+			return 'collectibles_book_not_found' === $edition->get_error_code() ? '' : $edition;
+		}
+		foreach ( (array) ( $edition['covers'] ?? array() ) as $cover ) {
+			if ( ( is_int( $cover ) || is_string( $cover ) ) && preg_match( '/^[1-9]\d*$/', (string) $cover ) ) {
+				return 'https://covers.openlibrary.org/b/id/' . $cover . '-L.jpg?default=false';
+			}
+		}
+		return '';
+	}
+
+	/**
+	 * Import an available cover as the front and featured photo of a bare book.
+	 *
+	 * @param int $item_id Item ID.
+	 * @return int|\WP_Error Attachment ID, zero when unnecessary/unavailable, or error.
+	 */
+	public static function import_photo( int $item_id ) {
+		$item = Item::get( $item_id );
+		if ( ! $item || ! current_user_can( 'edit_post', $item_id ) || ! current_user_can( 'upload_files' ) || ! self::supports_kind( Collection::get_kind( (int) $item->post_parent ) ) ) {
+			return new \WP_Error( 'coll_photo_forbidden', __( 'You cannot import a cover for this book.', 'collectibles' ) );
+		}
+		if ( Item::get_photo_ids( $item_id ) ) {
+			delete_post_meta( $item_id, '_coll_photo_warning' );
+			return 0;
+		}
+		$isbn = self::normalize_isbn( (string) get_post_meta( $item_id, 'isbn', true ) );
+		if ( '' === $isbn ) {
+			return 0;
+		}
+		$lock   = 'coll_photo_import_' . $item_id;
+		$locked = get_option( $lock );
+		if ( $locked && (int) $locked < time() - 300 ) {
+			delete_option( $lock );
+		}
+		if ( ! add_option( $lock, time(), '', false ) ) {
+			return new \WP_Error( 'coll_photo_busy', __( 'A cover import is already running for this book.', 'collectibles' ) );
+		}
+		try {
+			$url = self::get_cover_url( $isbn );
+			if ( is_wp_error( $url ) || '' === $url ) {
+				return is_wp_error( $url ) ? $url : 0;
+			}
+			require_once ABSPATH . 'wp-admin/includes/file.php';
+			require_once ABSPATH . 'wp-admin/includes/media.php';
+			require_once ABSPATH . 'wp-admin/includes/image.php';
+			$attachment = media_sideload_image( $url, $item_id, $item->post_title . ' — Open Library cover', 'id' );
+			if ( is_wp_error( $attachment ) ) {
+				$data = $attachment->get_error_data();
+				// An edition can reference a cover that has since been removed.
+				if ( is_array( $data ) && ( $data['code'] ?? null ) === 404 ) {
+					return 0;
+				}
+				return new \WP_Error( 'coll_book_cover_failed', __( 'The book was saved, but its Open Library cover could not be imported. You can try saving again or upload your own photo.', 'collectibles' ) );
+			}
+			// Own uploads and a changed ISBN win if they arrived during the download.
+			if ( get_post_thumbnail_id( $item_id ) || count( Item::get_photo_ids( $item_id ) ) > 1 || self::normalize_isbn( (string) get_post_meta( $item_id, 'isbn', true ) ) !== $isbn ) {
+				wp_delete_attachment( $attachment, true );
+				return 0;
+			}
+			$source = 'https://openlibrary.org/isbn/' . $isbn;
+			wp_update_post(
+				array(
+					'ID'           => $attachment,
+					'post_excerpt' => 'Open Library cover: ' . $source,
+				)
+			);
+			update_post_meta( $attachment, '_coll_catalog_source', $source );
+			update_post_meta( $item_id, Item::FRONT_META_KEY, $attachment );
+			set_post_thumbnail( $item_id, $attachment );
+			delete_post_meta( $item_id, '_coll_photo_warning' );
+			return $attachment;
+		} finally {
+			delete_option( $lock );
+		}
+	}
+
+	/**
 	 * Whether this kind declares the book lookup provider.
 	 *
 	 * @param string $kind Collection kind.

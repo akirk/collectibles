@@ -209,7 +209,10 @@ ISBN and author, work and series identifiers needed to resolve book metadata.
 Open Library receives the server IP and a user agent identifying this plugin.
 No account or API key is required. Private notes, prices and photos are not sent.
 Successful responses are cached locally for a year. A lookup fills an editable
-draft and does not create a book until you save it. Cover images are not imported.
+draft and does not create a book until you save it. Saving a book with an ISBN
+and no photos can download a cover from `covers.openlibrary.org` into WordPress.
+The cover service receives the cover ID and server IP. Existing photos are
+preserved; missing covers do not prevent saving.
 
 [API documentation](https://openlibrary.org/developers/api) |
 [Terms](https://archive.org/about/terms.php) |
