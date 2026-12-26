@@ -55,7 +55,7 @@ class App extends BaseApp {
 	}
 
 	/**
-	 * Offer only already-listed public links, with separate administrator consent.
+	 * Offer only public collection links, with separate administrator consent.
 	 *
 	 * @param array $providers Framework contribution definitions.
 	 * @return array
@@ -65,7 +65,7 @@ class App extends BaseApp {
 			'app'         => 'collectibles',
 			'version'     => '1',
 			'label'       => __( 'Contribute public collection links from Collectibles', 'collectibles' ),
-			'description' => __( 'Send the titles and URLs of publicly listed collections for review and display on wpapps.kirk.at. The public directory must be enabled. Unlisted and private collections, owner names, items and prices are excluded. Future publicly listed collections are included while this option is enabled.', 'collectibles' ),
+			'description' => __( 'Send the titles and URLs of public collections for review and display on wpapps.kirk.at. Unlisted and private collections, owner names, items and prices are excluded. Future public collections are included while this option is enabled.', 'collectibles' ),
 			'callback'    => array( Sharing::class, 'get_reporting_links' ),
 		);
 		return $providers;

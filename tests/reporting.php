@@ -42,15 +42,16 @@ try {
 		);
 	}
 	update_option( 'coll_public_directory', false );
-	$coll_assert( array() === Sharing::get_reporting_links(), 'A disabled public directory must offer no links.' );
-	update_option( 'coll_public_directory', true );
 	$coll_expected = array(
 		array(
-			'title' => 'Reporting selected',
-			'url'   => Sharing::get_url( get_post( $coll_posts[0] ) ),
+			'title'      => 'Reporting selected',
+			'url'        => Sharing::get_url( get_post( $coll_posts[0] ) ),
+			'item_count' => 0,
 		),
 	);
-	$coll_assert( Sharing::get_reporting_links() === $coll_expected, 'Only publicly listed collection titles and URLs may be offered, excluding unlisted links and owner data.' );
+	$coll_assert( Sharing::get_reporting_links() === $coll_expected, 'Public collection links must be offered even with the directory disabled, excluding unlisted links and owner data.' );
+	update_option( 'coll_public_directory', true );
+	$coll_assert( Sharing::get_reporting_links() === $coll_expected, 'Enabling the directory must not change the offered public links.' );
 	// phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedHooknameFound -- Exercise the framework's public extension hook.
 	$coll_providers = apply_filters( 'wp_app_reporting_contributions', array() );
 	$coll_assert( call_user_func( $coll_providers['collectibles-public-collections']['callback'] ) === $coll_expected, 'The registered provider must use the public-only projection.' );
