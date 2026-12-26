@@ -438,6 +438,13 @@ class Schema {
 						'placeholder' => __( 'e.g. 1 or 0.5', 'collectibles' ),
 					),
 					array(
+						'key'         => 'language',
+						'public'      => true,
+						'label'       => __( 'Language', 'collectibles' ),
+						'type'        => 'text',
+						'placeholder' => __( 'e.g. English; German', 'collectibles' ),
+					),
+					array(
 						'key'    => 'publisher',
 						'public' => true,
 						'label'  => __( 'Publisher', 'collectibles' ),

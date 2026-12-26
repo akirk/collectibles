@@ -85,13 +85,15 @@ class Books {
 			}
 			$authors[] = $name;
 		}
-		return self::map_edition( $edition, $isbn, $authors );
+		$draft           = self::map_edition( $edition, $isbn, $authors );
+		$draft['values'] = array_merge( $draft['values'], self::get_work_series( $edition ) );
+		return $draft;
 	}
 
 	/**
 	 * Translate edition metadata into the shared catalogue draft shape.
 	 *
-	 * Series numbers are deliberately left for the collector, never guessed from titles.
+	 * Edition series text is preserved; structured work series are resolved separately.
 	 *
 	 * @param array  $edition Open Library edition.
 	 * @param string $isbn    Queried ISBN.
@@ -104,6 +106,7 @@ class Books {
 			'publisher' => self::join_text( $edition['publishers'] ?? array() ),
 			'edition'   => self::text( $edition['edition_name'] ?? '' ),
 			'series'    => self::join_text( $edition['series'] ?? array() ),
+			'language'  => self::map_languages( $edition['languages'] ?? array() ),
 		);
 		if ( preg_match( '/\b(\d{4})\b/', self::text( $edition['publish_date'] ?? '' ), $matches ) ) {
 			$values['year'] = $matches[1];
@@ -118,6 +121,81 @@ class Books {
 			'tags'   => '',
 			'notes'  => '',
 		);
+	}
+
+	/**
+	 * Read a single work's unambiguous series membership, including its position.
+	 *
+	 * @param array $edition Edition record; anthologies with several works stay manual.
+	 */
+	private static function get_work_series( array $edition ): array {
+		$works = $edition['works'] ?? array();
+		if ( ! is_array( $works ) || 1 !== count( $works ) ) {
+			return array();
+		}
+		$ref = reset( $works );
+		if ( ! is_array( $ref ) || ! is_string( $ref['key'] ?? null ) || ! preg_match( '~^/works/OL\d+W$~', $ref['key'] ) ) {
+			return array();
+		}
+		$work = self::request( ltrim( $ref['key'], '/' ) . '.json' );
+		if ( is_wp_error( $work ) || ! is_array( $work['series'] ?? null ) || 1 !== count( $work['series'] ) ) {
+			return array();
+		}
+		$edge = reset( $work['series'] );
+		if ( ! is_array( $edge ) || ! is_array( $edge['series'] ?? null ) || ! is_string( $edge['series']['key'] ?? null ) || ! preg_match( '~^/series/OL\d+L$~', $edge['series']['key'] ) ) {
+			return array();
+		}
+		$series = self::request( ltrim( $edge['series']['key'], '/' ) . '.json' );
+		if ( is_wp_error( $series ) || '' === self::text( $series['name'] ?? '' ) ) {
+			return array();
+		}
+		$values   = array( 'series' => self::text( $series['name'] ) );
+		$position = self::text( $edge['position'] ?? '' );
+		if ( preg_match( '/^\d+(?:\.\d+)?$/', $position ) ) {
+			$values['series_index'] = $position;
+		}
+		return $values;
+	}
+
+	/**
+	 * Convert MARC language references into readable, stable English names.
+	 *
+	 * Names are editable metadata. Use codes for less common languages without
+	 * intl rather than silently dropping a language or requiring another request.
+	 *
+	 * @param mixed $languages Edition language references.
+	 */
+	private static function map_languages( $languages ): string {
+		if ( ! is_array( $languages ) ) {
+			return '';
+		}
+		$fallback = array(
+			'eng' => 'English',
+			'ger' => 'German',
+			'deu' => 'German',
+			'fre' => 'French',
+			'fra' => 'French',
+			'spa' => 'Spanish',
+			'ita' => 'Italian',
+			'por' => 'Portuguese',
+			'dut' => 'Dutch',
+			'nld' => 'Dutch',
+			'rus' => 'Russian',
+			'jpn' => 'Japanese',
+			'chi' => 'Chinese',
+			'zho' => 'Chinese',
+			'mul' => 'Multiple languages',
+			'und' => 'Unknown language',
+		);
+		$names    = array();
+		foreach ( $languages as $language ) {
+			if ( ! is_array( $language ) || ! is_string( $language['key'] ?? null ) || ! preg_match( '~^/languages/([a-z]{3})$~', $language['key'], $matches ) ) {
+				continue;
+			}
+			$code    = $matches[1];
+			$names[] = $fallback[ $code ] ?? ( class_exists( '\Locale' ) ? \Locale::getDisplayLanguage( $code, 'en' ) : $code );
+		}
+		return self::join_text( array_unique( $names ) );
 	}
 
 	/**

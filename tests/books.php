@@ -55,6 +55,7 @@ try {
 		'physical_format' => 'Hardcover',
 		'series'          => array( 'Example series' ),
 		'authors'         => array( array( 'key' => '/authors/OL999999991A' ) ),
+		'languages'       => array( array( 'key' => '/languages/eng' ), array( 'key' => '/languages/ger' ) ),
 	);
 	foreach ( array(
 		'isbn/9780306406157.json'   => $coll_fixture,
@@ -72,6 +73,7 @@ try {
 			'publisher' => 'Example Press',
 			'edition'   => 'Second edition',
 			'series'    => 'Example series',
+			'language'  => 'English; German',
 			'year'      => '2004',
 			'binding'   => 'hardcover',
 		),
@@ -87,6 +89,53 @@ try {
 		'9780306406157'
 	);
 	$coll_assert( array( 'isbn' => '9780306406157' ) === $coll_sparse['values'], 'Missing or malformed metadata must leave typed draft fields untouched.' );
+
+	$coll_structured          = $coll_fixture;
+	$coll_structured['works'] = array( array( 'key' => '/works/OL999999991W' ) );
+	$coll_work_path           = 'coll_books_' . md5( 'works/OL999999991W.json' );
+	$coll_series_path         = 'coll_books_' . md5( 'series/OL999999991L.json' );
+	$coll_edition_path        = 'coll_books_' . md5( 'isbn/9780306406157.json' );
+	$coll_cache[]             = $coll_work_path;
+	$coll_cache[]             = $coll_series_path;
+	set_transient( $coll_edition_path, $coll_structured, HOUR_IN_SECONDS );
+	set_transient( $coll_series_path, array( 'name' => 'Literary series' ), HOUR_IN_SECONDS );
+	foreach ( array(
+		'0.5' => '0.5',
+		'1-7' => null,
+	) as $coll_position => $coll_index ) {
+		set_transient(
+			$coll_work_path,
+			array(
+				'series' => array(
+					array(
+						'series'   => array( 'key' => '/series/OL999999991L' ),
+						'position' => $coll_position,
+					),
+				),
+			),
+			HOUR_IN_SECONDS
+		);
+		$coll_result = Books::lookup( '9780306406157' );
+		$coll_assert( 'Literary series' === $coll_result['values']['series'] && ( $coll_result['values']['series_index'] ?? null ) === $coll_index, 'Structured work series must resolve their name and import only a numeric position, never a range.' );
+	}
+	set_transient(
+		$coll_work_path,
+		array(
+			'series' => array(
+				array(
+					'series'   => array( 'key' => '/series/OL999999991L' ),
+					'position' => '1',
+				),
+				array(
+					'series'   => array( 'key' => '/series/OL999999992L' ),
+					'position' => '7',
+				),
+			),
+		),
+		HOUR_IN_SECONDS
+	);
+	$coll_assert( Books::lookup( '9780306406157' ) === $coll_expected, 'Several work series must not arbitrarily pick a number or overwrite the edition series.' );
+	set_transient( $coll_edition_path, $coll_fixture, HOUR_IN_SECONDS );
 
 	$coll_collection = wp_insert_post(
 		array(
@@ -125,9 +174,13 @@ try {
 			),
 		)
 	);
-	foreach ( array( 'value="My title"', 'My private notes', 'value="0.5"', 'value="Example Author"', 'value="Example series"', 'value="9780306406157"', 'value="wanted" selected', 'value="2"', 'value="12.5"' ) as $coll_fragment ) {
+	foreach ( array( 'value="My title"', 'My private notes', 'value="0.5"', 'value="Example Author"', 'value="English; German"', 'value="Example series"', 'value="9780306406157"', 'value="2"', 'value="12.5"' ) as $coll_fragment ) {
 		$coll_assert( false !== strpos( $coll_html, $coll_fragment ), 'Lookup must preserve typed details and lots while filling known metadata: ' . $coll_fragment );
 	}
+	$coll_dom = new DOMDocument();
+	@$coll_dom->loadHTML( $coll_html ); // phpcs:ignore WordPress.PHP.NoSilencedErrors.Discouraged -- HTML5 elements are unsupported by libxml's HTML parser.
+	$coll_xpath = new DOMXPath( $coll_dom );
+	$coll_assert( 'wanted' === $coll_xpath->evaluate( 'string(//select[@name="coll_field_status"]/option[@selected]/@value)' ), 'Lookup must preserve the wishlist status.' );
 	$coll_assert(
 		array() === get_posts(
 			array(
@@ -164,13 +217,14 @@ try {
 				'isbn'         => 'ISBN: 978-0-306-40615-7',
 				'series'       => 'Example series',
 				'series_index' => '0.5',
+				'language'     => 'English; German',
 			),
 		)
 	);
 	$coll_assert( ! is_wp_error( $coll_book ), 'A valid book must save through the normal ability.' );
 	$coll_posts[] = $coll_book['id'];
 	$coll_values  = Item::get_values( $coll_book['id'], Schema::KIND_BOOKS );
-	$coll_assert( '9780306406157' === $coll_values['isbn'] && '0.5' === $coll_values['series_index'] && 'Example series' === $coll_values['series'], 'Saving must normalize ISBNs and retain fractional series numbers.' );
+	$coll_assert( '9780306406157' === $coll_values['isbn'] && '0.5' === $coll_values['series_index'] && 'Example series' === $coll_values['series'] && 'English; German' === $coll_values['language'], 'Saving must normalize ISBNs and retain fractional series numbers and book languages.' );
 	WP_CLI::success( $coll_checks . ' book checks passed.' );
 } finally {
 	foreach ( array_reverse( $coll_posts ) as $coll_id ) {

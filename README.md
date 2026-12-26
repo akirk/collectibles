@@ -75,10 +75,11 @@ your collection covers.
 Books have separate series and number-in-series fields, including fractional
 numbers such as `0.5`. Enter an ISBN-10 or ISBN-13 in the Open Library lookup to
 fill a draft with the edition's title, authors, publisher, year, edition, binding
-and series when available. No account or API key is needed. Check the details
-against your copy before saving; series numbers stay manual. ISBNs accept spaces,
+and language when available. It also resolves structured work series and imports
+numeric series positions when unambiguous. No account or API key is needed. Check
+the details against your copy before saving; missing series numbers stay manual. ISBNs accept spaces,
 hyphens and an optional ISBN prefix and are checked for valid check digits.
-Successful edition and author lookups are cached for a year. No covers are imported.
+Successful metadata lookups are cached for a year. No covers are imported.
 
 Coins and banknotes can be filled in from the Numista catalogue using API
 credentials you register for your own Numista account and enter under Settings.
@@ -267,7 +268,7 @@ required for lookups. Private notes, prices and your own photos are not sent.
 
 ### Open Library
 
-Book lookups send the ISBN and any required author identifiers to
+Book lookups send the ISBN and any required author, work and series identifiers to
 `openlibrary.org`, which receives the server IP and a user agent identifying this
 plugin. No account or API key is required. Private notes, prices and photos are
 not sent. Successful records are cached locally for a year. Lookup only fills a
