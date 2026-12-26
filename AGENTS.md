@@ -200,7 +200,8 @@ the entry are appended to the item's notes.
 ### Book lookups
 
 Books use Open Library's `/isbn/{isbn}.json` edition endpoint and resolve author
-names from `/authors/{id}.json`. No API key or Calibre installation is needed.
+names from `/authors/{id}.json`, falling back to the single work's author roles
+when an edition has no authors. No API key or Calibre installation is needed.
 Structured work series are resolved through `/works/{id}.json` and
 `/series/{id}.json` when the work has one series; only numeric positions are
 imported. Edition language codes become editable language names.
@@ -208,7 +209,7 @@ imported. Edition language codes become editable language names.
 ISBN prefix, and checks their checksums. ISBN sanitizing is declared on the schema
 field; the form rejects invalid nonempty ISBNs before saving. Series and
 `series_index` are separate fields; fractional numbers such as 0.5 are supported.
-Series numbers are never inferred from titles, ranges or ambiguous memberships. The lookup fills a draft, preserves
+Series numbers are never inferred from titles, ranges or ambiguous memberships. The lookup fills a draft and immediately previews the matched edition cover, preserves
 other entered fields and waits for the ordinary save. It also works through the
 catalog lookup ability. Successful API responses have a one-year expiry; a
 site-wide lock spaces uncached requests by at least one second. A 429 adds a

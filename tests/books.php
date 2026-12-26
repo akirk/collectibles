@@ -65,6 +65,40 @@ try {
 		$coll_cache[] = $coll_key;
 		set_transient( $coll_key, $coll_data, HOUR_IN_SECONDS );
 	}
+	// This real edition omits authors; Open Library stores them on its work.
+	$coll_reported_edition = array(
+		'title'      => 'Der Fluch des Titanen',
+		'publishers' => array( 'Carlsen' ),
+		'works'      => array( array( 'key' => '/works/OL492647W' ) ),
+		'covers'     => array( 14613721 ),
+		'languages'  => array( array( 'key' => '/languages/ger' ) ),
+	);
+	$coll_reported_cache   = 'coll_books_' . md5( 'isbn/9783551311139.json' );
+	foreach ( array(
+		'isbn/9783551311139.json' => $coll_reported_edition,
+		'works/OL492647W.json'    => array(
+			'authors' => array(
+				array(
+					'author' => array( 'key' => '/authors/OL30765A' ),
+					'type'   => array( 'key' => '/type/author_role' ),
+				),
+			),
+		),
+		'authors/OL30765A.json'   => array( 'name' => 'Rick Riordan' ),
+	) as $coll_path => $coll_data ) {
+		$coll_key     = 'coll_books_' . md5( $coll_path );
+		$coll_cache[] = $coll_key;
+		set_transient( $coll_key, $coll_data, HOUR_IN_SECONDS );
+	}
+	$coll_reported = Books::lookup( '978-3-551-31113-9' );
+	$coll_assert( 'Rick Riordan' === ( $coll_reported['values']['author'] ?? '' ), 'An edition without authors must resolve author roles from its work.' );
+	$coll_reported_edition['authors'] = array( array( 'key' => '/authors/OL999999991A' ) );
+	set_transient( $coll_reported_cache, $coll_reported_edition, HOUR_IN_SECONDS );
+	$coll_reported = Books::lookup( '9783551311139' );
+	$coll_assert( 'Example Author' === $coll_reported['values']['author'], 'Edition-specific authors must take priority over work authors.' );
+	unset( $coll_reported_edition['authors'] );
+	set_transient( $coll_reported_cache, $coll_reported_edition, HOUR_IN_SECONDS );
+
 	$coll_expected = array(
 		'title'  => 'Offline book',
 		'values' => array(
@@ -189,6 +223,28 @@ try {
 			)
 		),
 		'A lookup must not create a book.'
+	);
+	$coll_reported_html = $coll_render(
+		$coll_collection,
+		array(
+			'coll_action'    => 'books_lookup',
+			'coll_nonce'     => wp_create_nonce( 'coll_books_lookup_' . $coll_collection ),
+			'coll_books_ref' => '978-3-551-31113-9',
+		)
+	);
+	$coll_preview_dom   = new DOMDocument();
+	@$coll_preview_dom->loadHTML( $coll_reported_html ); // phpcs:ignore WordPress.PHP.NoSilencedErrors.Discouraged -- libxml's HTML parser does not support HTML5 elements.
+	$coll_preview_xpath = new DOMXPath( $coll_preview_dom );
+	$coll_assert( 'Rick Riordan' === $coll_preview_xpath->evaluate( 'string(//input[@name="coll_field_author"]/@value)' ), 'Fetch must immediately fill the work author in the editable book draft.' );
+	$coll_assert( 'https://covers.openlibrary.org/b/id/14613721-L.jpg?default=false' === $coll_preview_xpath->evaluate( 'string(//img[@alt="Open Library book cover"]/@src)' ), 'Fetch must show the exact edition cover before the book is saved.' );
+	$coll_assert(
+		array() === get_posts(
+			array(
+				'post_type'   => Item::POST_TYPE,
+				'post_parent' => $coll_collection,
+			)
+		),
+		'Showing an author and cover preview must not save a book or import an attachment.'
 	);
 	$coll_invalid = Abilities::add_item(
 		array(

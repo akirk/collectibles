@@ -153,8 +153,18 @@ class Books {
 		if ( '' === self::text( $edition['title'] ?? '' ) ) {
 			return new \WP_Error( 'collectibles_book_invalid', __( 'Open Library returned an incomplete book record. You can enter the book manually.', 'collectibles' ) );
 		}
+		$work        = self::get_work( $edition );
 		$authors     = array();
 		$author_refs = is_array( $edition['authors'] ?? null ) ? $edition['authors'] : array();
+		if ( ! $author_refs && is_array( $work['authors'] ?? null ) ) {
+			// Editions often omit authors; work records nest them in author roles.
+			foreach ( $work['authors'] as $role ) {
+				if ( is_array( $role ) && is_array( $role['author'] ?? null ) ) {
+					$author_refs[] = $role['author'];
+				}
+			}
+		}
+
 		// Bound the number of requests; large contributor lists can be entered manually.
 		foreach ( count( $author_refs ) <= 10 ? $author_refs : array() as $author ) {
 			if ( ! is_array( $author ) || ! is_string( $author['key'] ?? null ) || ! preg_match( '~^/authors/OL\d+A$~', $author['key'] ) ) {
@@ -175,7 +185,7 @@ class Books {
 			$authors[] = $name;
 		}
 		$draft           = self::map_edition( $edition, $isbn, $authors );
-		$draft['values'] = array_merge( $draft['values'], self::get_work_series( $edition ) );
+		$draft['values'] = array_merge( $draft['values'], self::get_work_series( $work ) );
 		return $draft;
 	}
 
@@ -213,11 +223,11 @@ class Books {
 	}
 
 	/**
-	 * Read a single work's unambiguous series membership, including its position.
+	 * Read an edition's single work without guessing for multi-work anthologies.
 	 *
-	 * @param array $edition Edition record; anthologies with several works stay manual.
+	 * @param array $edition Edition record.
 	 */
-	private static function get_work_series( array $edition ): array {
+	private static function get_work( array $edition ): array {
 		$works = $edition['works'] ?? array();
 		if ( ! is_array( $works ) || 1 !== count( $works ) ) {
 			return array();
@@ -227,7 +237,16 @@ class Books {
 			return array();
 		}
 		$work = self::request( ltrim( $ref['key'], '/' ) . '.json' );
-		if ( is_wp_error( $work ) || ! is_array( $work['series'] ?? null ) || 1 !== count( $work['series'] ) ) {
+		return is_wp_error( $work ) ? array() : $work;
+	}
+
+	/**
+	 * Resolve a single work's unambiguous series membership and numeric position.
+	 *
+	 * @param array $work Work record.
+	 */
+	private static function get_work_series( array $work ): array {
+		if ( ! is_array( $work['series'] ?? null ) || 1 !== count( $work['series'] ) ) {
 			return array();
 		}
 		$edge = reset( $work['series'] );

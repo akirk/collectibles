@@ -211,7 +211,9 @@ No account or API key is required. Private notes, prices and photos are not sent
 Successful responses are cached locally for a year. A lookup fills an editable
 draft and does not create a book until you save it. Saving a book with an ISBN
 and no photos can download a cover from `covers.openlibrary.org` into WordPress.
-The cover service receives the cover ID and server IP. Existing photos are
+After Fetch, the browser loads a cover preview from `covers.openlibrary.org`
+and its Internet Archive image servers, which receive the visitor’s IP without
+a referrer. Imports send the cover ID and server IP. Existing photos are
 preserved; missing covers do not prevent saving.
 
 [API documentation](https://openlibrary.org/developers/api) |

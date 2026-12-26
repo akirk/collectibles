@@ -45,6 +45,7 @@ $coll_form_notice      = '';
 $coll_lookup_ref       = '';
 $coll_prefill          = array();
 $coll_catalog_preview  = '';
+$coll_catalog_label    = __( 'Catalogue image', 'collectibles' );
 $coll_issues           = array();
 $coll_issue_id         = 0;
 $coll_can_look_up      = $coll_is_new && Numista::supports_kind( $coll_kind );
@@ -119,6 +120,7 @@ if ( ! $coll_not_found && ! $coll_forbidden && '' !== $coll_action ) {
 			} else {
 				if ( isset( $coll_set['set_img_url'] ) && is_string( $coll_set['set_img_url'] ) && preg_match( '~^https://cdn\.rebrickable\.com/media/sets/[^?#]+\.(?:jpg|jpeg|png|webp)$~i', $coll_set['set_img_url'] ) ) {
 					$coll_catalog_preview = $coll_set['set_img_url'];
+					$coll_catalog_label   = __( 'Rebrickable catalogue image', 'collectibles' );
 				}
 				$coll_prefill     = Rebrickable::map_set( $coll_set );
 				$coll_form_notice = __( 'Filled in from Rebrickable. Look it over, then add it to the collection.', 'collectibles' );
@@ -133,6 +135,11 @@ if ( ! $coll_not_found && ! $coll_forbidden && '' !== $coll_action ) {
 			if ( is_wp_error( $coll_book ) ) {
 				$coll_form_error = $coll_book->get_error_message();
 			} else {
+				$coll_cover_preview = Books::get_cover_url( $coll_lookup_ref );
+				if ( is_string( $coll_cover_preview ) ) {
+					$coll_catalog_preview = $coll_cover_preview;
+					$coll_catalog_label   = __( 'Open Library book cover', 'collectibles' );
+				}
 				$coll_prefill     = $coll_book;
 				$coll_form_notice = __( 'Filled in from Open Library. Check the edition and details, then add it to the collection.', 'collectibles' );
 			}
@@ -583,7 +590,7 @@ require __DIR__ . '/_head.php';
 								<?php endif; ?>
 								<?php if ( ! $coll_side_id && 'photo_front' === $coll_side_key && '' !== $coll_catalog_preview ) : ?>
 									<div class="photo-side-current">
-										<img src="<?php echo esc_url( $coll_catalog_preview ); ?>" alt="<?php echo esc_attr__( 'Rebrickable catalogue image', 'collectibles' ); ?>" referrerpolicy="no-referrer">
+										<img src="<?php echo esc_url( $coll_catalog_preview ); ?>" alt="<?php echo esc_attr( $coll_catalog_label ); ?>" referrerpolicy="no-referrer">
 									</div>
 									<p class="field-hint"><?php echo esc_html__( 'This catalogue image will be imported when you save. Uploading your own photo uses it instead.', 'collectibles' ); ?></p>
 								<?php endif; ?>
