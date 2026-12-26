@@ -186,7 +186,18 @@ try {
 	$coll_assert( in_array( $coll_page['url'], $coll_urls, true ), 'Shared collections must appear in the directory.' );
 	$coll_assert( ! in_array( Sharing::get_url( get_post( $coll_other ) ), $coll_urls, true ), 'Private collections must stay out of the directory.' );
 	foreach ( $coll_directory as $coll_entry ) {
-		$coll_assert( array( 'title', 'owner', 'url', 'icon' ) === array_keys( $coll_entry ), 'Directory summaries must contain only public fields.' );
+		$coll_expected_keys = array( 'title', 'owner', 'url', 'icon', 'item_count' );
+		$coll_actual_keys   = array_keys( $coll_entry );
+		$coll_assert(
+			$coll_expected_keys === $coll_actual_keys,
+			sprintf(
+				'Directory summary fields do not match the public allowlist. Expected: [%s]. Actual: [%s]. Unexpected: [%s]. Missing: [%s].',
+				implode( ', ', $coll_expected_keys ),
+				implode( ', ', $coll_actual_keys ),
+				implode( ', ', array_diff( $coll_actual_keys, $coll_expected_keys ) ),
+				implode( ', ', array_diff( $coll_expected_keys, $coll_actual_keys ) )
+			)
+		);
 	}
 
 	$coll_assert( 1 === count( $coll_page['items'] ) && 'A public overview' === $coll_page['description'], 'Guests must see only the selected items and public description.' );

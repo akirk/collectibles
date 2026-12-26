@@ -277,3 +277,10 @@ This plugin is not affiliated with Numista, Rebrickable or the LEGO Group.
 ### 1.0.0
 
 - Initial release.
+
+
+### Optional WP Apps community contribution
+
+With a WP Apps framework supporting reporting, **Settings → WP Apps** can separately opt this installation into community counts and opt Collectibles into contributing public collection links to wpapps.kirk.at. The preview shows exactly which titles and URLs are offered. Only collections marked Public are included, and only while the public directory is enabled. Private and unlisted collections, owner names, items, notes and financial data are excluded. Future publicly listed collections are included while this consent remains enabled.
+
+The catalog moderates links before publication. Reporting normally refreshes weekly; save the reporting settings to refresh immediately. Disabling contributions removes links on the next successful update; disabling all reporting requests deletion. Revoked sharing still makes the original collection URL unavailable immediately. Older framework versions ignore the contribution registration and continue to run normally.

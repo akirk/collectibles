@@ -119,13 +119,44 @@ class Sharing {
 			}
 			$owner     = get_userdata( (int) $collection->post_author );
 			$entries[] = array(
-				'title' => $collection->post_title,
-				'owner' => $owner ? $owner->display_name : '',
-				'url'   => self::get_url( $collection, $settings['slug'] ?? '' ),
-				'icon'  => Schema::get_kind_icon( Collection::get_kind( $collection->ID ) ),
+				'title'      => $collection->post_title,
+				'owner'      => $owner ? $owner->display_name : '',
+				'url'        => self::get_url( $collection, $settings['slug'] ?? '' ),
+				'icon'       => Schema::get_kind_icon( Collection::get_kind( $collection->ID ) ),
+				'item_count' => $settings['item_ids'] ? count(
+					get_posts(
+						array(
+							'post_type'    => Item::POST_TYPE,
+							'post_parent'  => $collection->ID,
+							'post_status'  => 'publish',
+							'has_password' => false,
+							'post__in'     => $settings['item_ids'],
+							'numberposts'  => -1,
+							'fields'       => 'ids',
+						)
+					)
+				) : 0,
 			);
 		}
 		return $entries;
+	}
+
+	/**
+	 * Project only public directory titles and URLs for optional catalog contributions.
+	 *
+	 * @return array<int,array{title:string,url:string,item_count:int}>
+	 */
+	public static function get_reporting_links(): array {
+		return array_map(
+			static function ( array $entry ): array {
+				return array(
+					'title'      => $entry['title'],
+					'url'        => $entry['url'],
+					'item_count' => $entry['item_count'],
+				);
+			},
+			self::get_directory()
+		);
 	}
 
 	/**
