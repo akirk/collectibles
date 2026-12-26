@@ -77,7 +77,7 @@
 
 
 	// Keep typed item values when the separate catalogue form is submitted.
-	document.querySelectorAll( '[data-coll-numista-lookup], [data-coll-rebrickable-lookup]' ).forEach( function ( lookup ) {
+	document.querySelectorAll( '[data-coll-numista-lookup], [data-coll-rebrickable-lookup], [data-coll-books-lookup]' ).forEach( function ( lookup ) {
 		lookup.addEventListener( 'formdata', function ( event ) {
 			var bulk = lookup.querySelector( '[data-coll-bulk-toggle]' );
 			if ( bulk && bulk.checked ) return;

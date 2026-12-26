@@ -28,7 +28,7 @@ jobs:
         run: npm --prefix tests test
 
   wordpress:
-    name: WordPress integration (ten scripts)
+    name: WordPress integration
     runs-on: ubuntu-latest
     services:
       mysql:

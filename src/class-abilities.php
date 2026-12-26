@@ -245,7 +245,7 @@ class Abilities {
 			'collectibles/lookup-catalog-entry',
 			array(
 				'label'               => __( 'Look Up Catalog Entry', 'collectibles' ),
-				'description'         => 'Look up a Rebrickable set number/link for brick sets or a Numista type number/link for coins and banknotes. Returns title, values, notes and comma-separated tags for collectibles/add-item. Does not save an item. Multiple Numista issues require choosing an issue_id and repeating the lookup. The app fills in Numista values with per-field privacy controls. Pass numista_source unchanged to add-item so imported values stay private until changed or confirmed.',
+				'description'         => 'Look up an ISBN for books, a Rebrickable set number/link for brick sets or a Numista type number/link for coins and banknotes. Returns title, values, notes and comma-separated tags for collectibles/add-item. Does not save an item. Multiple Numista issues require choosing an issue_id and repeating the lookup. The app fills in Numista values with per-field privacy controls. Pass numista_source unchanged to add-item so imported values stay private until changed or confirmed.',
 				'category'            => 'collectibles',
 				'input_schema'        => array(
 					'type'                 => 'object',
@@ -628,6 +628,9 @@ class Abilities {
 		}
 		$kind      = Collection::get_kind( absint( $input['collection'] ) );
 		$reference = sanitize_text_field( $input['reference'] ?? '' );
+		if ( Books::supports_kind( $kind ) ) {
+			return Books::lookup( $reference );
+		}
 		if ( Rebrickable::supports_kind( $kind ) ) {
 			$set = Rebrickable::fetch_set( $reference );
 			return is_wp_error( $set ) ? $set : Rebrickable::map_set( $set );

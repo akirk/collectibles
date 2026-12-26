@@ -85,6 +85,7 @@ line are all about the item as a whole, not one piece of it.
   registration, sanitizing, reading and querying.
 - `src/class-numista.php` — the Numista v3 API client and the mapping from a
   catalogue entry onto item fields.
+- `src/class-books.php` — ISBN checksums, cached Open Library edition/author reads and book field mapping.
 - `src/class-geography.php` — territories, continents, flags and the world map
   used by the Origins page.
 - `src/class-csv.php` — CSV export.
@@ -195,6 +196,21 @@ Photos are the collector's own, uploaded through the form.
 Which catalogue number a kind files items under is declared as `codes` on the
 kind's `catalog` entry (`P` for banknotes, `KM` for coins); other references in
 the entry are appended to the item's notes.
+
+### Book lookups
+
+Books use Open Library's `/isbn/{isbn}.json` edition endpoint and resolve author
+names from `/authors/{id}.json`. No API key or Calibre installation is needed.
+`Books::normalize_isbn()` accepts ISBN-10/13 with spaces, hyphens and an optional
+ISBN prefix, and checks their checksums. ISBN sanitizing is declared on the schema
+field; the form rejects invalid nonempty ISBNs before saving. Series and
+`series_index` are separate fields; fractional numbers such as 0.5 are supported.
+Series numbers are never inferred from titles. The lookup fills a draft, preserves
+other entered fields and waits for the ordinary save. It also works through the
+catalog lookup ability. Successful API responses have a one-year expiry; a
+site-wide lock spaces uncached requests by at least one second. A 429 adds a
+one-minute cooldown. No covers are imported. Test offline in CI with
+`tests/books.php`; seed edition and author transients instead of calling the API.
 
 ### Geography
 

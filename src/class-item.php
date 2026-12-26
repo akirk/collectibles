@@ -436,6 +436,10 @@ class Item {
 			return '';
 		}
 
+		if ( isset( $field['sanitize_callback'] ) && is_callable( $field['sanitize_callback'] ) ) {
+			return (string) call_user_func( $field['sanitize_callback'], $value );
+		}
+
 		switch ( $field['type'] ) {
 			case 'number':
 				if ( ! is_numeric( $value ) ) {

@@ -72,6 +72,14 @@ your collection covers.
 
 ### Catalog lookups
 
+Books have separate series and number-in-series fields, including fractional
+numbers such as `0.5`. Enter an ISBN-10 or ISBN-13 in the Open Library lookup to
+fill a draft with the edition's title, authors, publisher, year, edition, binding
+and series when available. No account or API key is needed. Check the details
+against your copy before saving; series numbers stay manual. ISBNs accept spaces,
+hyphens and an optional ISBN prefix and are checked for valid check digits.
+Successful edition and author lookups are cached for a year. No covers are imported.
+
 Coins and banknotes can be filled in from the Numista catalogue using API
 credentials you register for your own Numista account and enter under Settings.
 Answers are cached and metered against a monthly budget, and no lookup happens
@@ -157,7 +165,7 @@ exposed through the authenticated Abilities REST API:
 - `collectibles/search-items`: search existing items by text, collection and status.
 - `collectibles/get-item`: read an item's fields, notes, tags and lots.
 - `collectibles/lookup-catalog-entry`: fetch metadata using a collection ID and a
-  `reference` (a Rebrickable set number/link or Numista type number/link). Uses the
+  `reference` (a book ISBN, Rebrickable set number/link or Numista type number/link). Uses the
   configured user's credentials and existing provider caches. Numista results
   include issue choices; repeat with `issue_id` to select one. When the user asks
   to import Numista values, pass the returned `numista_source` to `add-item`
@@ -256,6 +264,17 @@ required for lookups. Private notes, prices and your own photos are not sent.
 [API documentation](https://rebrickable.com/api/) |
 [Terms](https://rebrickable.com/terms/) |
 [Privacy policy](https://rebrickable.com/privacy/)
+
+### Open Library
+
+Book lookups send the ISBN and any required author identifiers to
+`openlibrary.org`, which receives the server IP and a user agent identifying this
+plugin. No account or API key is required. Private notes, prices and photos are
+not sent. Successful records are cached locally for a year. Lookup only fills a
+draft for review; saving is explicit. No cover images are imported.
+
+[API documentation](https://openlibrary.org/developers/api) |
+[Terms and privacy](https://archive.org/about/terms.php)
 
 ### Public collection comparison
 

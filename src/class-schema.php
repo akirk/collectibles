@@ -410,6 +410,7 @@ class Schema {
 				'icon'    => '📚',
 				'thumb'   => '3 / 4',
 				'catalog' => array(
+					'provider'    => 'books',
 					'label'       => __( 'Catalog number', 'collectibles' ),
 					'placeholder' => __( 'e.g. LCCN, OCLC', 'collectibles' ),
 				),
@@ -419,6 +420,22 @@ class Schema {
 						'public' => true,
 						'label'  => __( 'Author', 'collectibles' ),
 						'type'   => 'text',
+					),
+					array(
+						'key'         => 'series',
+						'public'      => true,
+						'label'       => __( 'Series', 'collectibles' ),
+						'type'        => 'text',
+						'placeholder' => __( 'e.g. Discworld', 'collectibles' ),
+					),
+					array(
+						'key'         => 'series_index',
+						'public'      => true,
+						'label'       => __( 'Number in series', 'collectibles' ),
+						'type'        => 'number',
+						'step'        => 'any',
+						'min'         => '0',
+						'placeholder' => __( 'e.g. 1 or 0.5', 'collectibles' ),
 					),
 					array(
 						'key'    => 'publisher',
@@ -434,10 +451,13 @@ class Schema {
 						'placeholder' => __( 'e.g. first edition', 'collectibles' ),
 					),
 					array(
-						'key'    => 'isbn',
-						'public' => true,
-						'label'  => __( 'ISBN', 'collectibles' ),
-						'type'   => 'text',
+						'key'               => 'isbn',
+						'sanitize_callback' => array( Books::class, 'normalize_isbn' ),
+						'link'              => 'https://openlibrary.org/isbn/%s',
+						'placeholder'       => __( 'ISBN-10 or ISBN-13, with or without hyphens', 'collectibles' ),
+						'public'            => true,
+						'label'             => __( 'ISBN', 'collectibles' ),
+						'type'              => 'text',
 					),
 					array(
 						'key'     => 'binding',

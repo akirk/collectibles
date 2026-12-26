@@ -49,6 +49,7 @@ $coll_issues           = array();
 $coll_issue_id         = 0;
 $coll_can_look_up      = $coll_is_new && Numista::supports_kind( $coll_kind );
 $coll_can_rebrickable  = $coll_is_new && Rebrickable::supports_kind( $coll_kind );
+$coll_can_books        = $coll_is_new && Books::supports_kind( $coll_kind );
 $coll_numista_source   = '';
 $coll_numista_own      = array();
 $coll_numista_private  = array();
@@ -123,6 +124,19 @@ if ( ! $coll_not_found && ! $coll_forbidden && '' !== $coll_action ) {
 				$coll_form_notice = __( 'Filled in from Rebrickable. Look it over, then add it to the collection.', 'collectibles' );
 			}
 		}
+	} elseif ( 'books_lookup' === $coll_action && $coll_can_books ) {
+		$coll_lookup_ref = isset( $_POST['coll_books_ref'] ) ? sanitize_text_field( wp_unslash( $_POST['coll_books_ref'] ) ) : '';
+		if ( ! wp_verify_nonce( $coll_nonce, 'coll_books_lookup_' . $coll_collection_id ) ) {
+			$coll_form_error = __( 'The lookup could not be run. Reload and try again.', 'collectibles' );
+		} else {
+			$coll_book = Books::lookup( $coll_lookup_ref );
+			if ( is_wp_error( $coll_book ) ) {
+				$coll_form_error = $coll_book->get_error_message();
+			} else {
+				$coll_prefill     = $coll_book;
+				$coll_form_notice = __( 'Filled in from Open Library. Check the edition and details, then add it to the collection.', 'collectibles' );
+			}
+		}
 	} elseif ( 'delete_item' === $coll_action && ! $coll_is_new ) {
 		if ( ! wp_verify_nonce( $coll_nonce, 'coll_delete_item_' . $coll_item_id ) ) {
 			$coll_form_error = __( 'The item could not be removed. Reload and try again.', 'collectibles' );
@@ -139,11 +153,14 @@ if ( ! $coll_not_found && ! $coll_forbidden && '' !== $coll_action ) {
 		$coll_name           = isset( $_POST['coll_name'] ) ? sanitize_text_field( wp_unslash( $_POST['coll_name'] ) ) : '';
 		$coll_notes_input    = isset( $_POST['coll_notes'] ) ? sanitize_textarea_field( wp_unslash( $_POST['coll_notes'] ) ) : '';
 		$coll_tags_input     = isset( $_POST['coll_tags'] ) ? sanitize_text_field( wp_unslash( $_POST['coll_tags'] ) ) : '';
+		$coll_isbn_input     = isset( $_POST['coll_field_isbn'] ) ? sanitize_text_field( wp_unslash( $_POST['coll_field_isbn'] ) ) : '';
 
 		if ( ! wp_verify_nonce( $coll_nonce, $coll_expected_nonce ) ) {
 			$coll_form_error = __( 'The item could not be saved. Reload and try again.', 'collectibles' );
 		} elseif ( '' !== $coll_numista_source && null === Numista::read_source_token( $coll_numista_source, $coll_collection_id ) ) {
 			$coll_form_error = __( 'The Numista source record is invalid. Run the lookup again.', 'collectibles' );
+		} elseif ( Books::supports_kind( $coll_kind ) && '' !== trim( $coll_isbn_input ) && '' === Books::normalize_isbn( $coll_isbn_input ) ) {
+			$coll_form_error = __( 'Enter a valid ISBN-10 or ISBN-13, or leave ISBN empty for a book without one.', 'collectibles' );
 		} elseif ( '' === $coll_name ) {
 			$coll_form_error = __( 'The item needs a name.', 'collectibles' );
 		} else {
@@ -272,7 +289,7 @@ $coll_primary_id  = $coll_item ? absint( get_post_thumbnail_id( $coll_item_id ) 
 $coll_lot_fields  = Item::get_lot_fields( $coll_kind );
 $coll_lot_rows    = $coll_item ? Item::get_lots( $coll_item_id ) : array();
 
-if ( '' !== $coll_form_error || in_array( $coll_action, array( 'numista_lookup', 'rebrickable_lookup' ), true ) ) {
+if ( '' !== $coll_form_error || in_array( $coll_action, array( 'numista_lookup', 'rebrickable_lookup', 'books_lookup' ), true ) ) {
 	// Keep what was typed so a validation error does not throw the form away.
 	$coll_name_value  = isset( $_POST['coll_name'] ) ? sanitize_text_field( wp_unslash( $_POST['coll_name'] ) ) : $coll_name_value;
 	$coll_notes_value = isset( $_POST['coll_notes'] ) ? sanitize_textarea_field( wp_unslash( $_POST['coll_notes'] ) ) : $coll_notes_value;
@@ -286,6 +303,10 @@ if ( '' !== $coll_form_error || in_array( $coll_action, array( 'numista_lookup',
 				$coll_field_def,
 				wp_unslash( $_POST[ $coll_input_name ] ) // phpcs:ignore WordPress.Security.ValidatedSanitizedInput -- Item::sanitize_field_value() sanitizes by field definition.
 			);
+			// Keep invalid custom input visible so the collector can correct it.
+			if ( isset( $coll_field_def['sanitize_callback'] ) && '' === $coll_values[ $coll_field_def['key'] ] ) {
+				$coll_values[ $coll_field_def['key'] ] = sanitize_text_field( wp_unslash( $_POST[ $coll_input_name ] ) );
+			}
 		}
 	}
 
@@ -332,6 +353,8 @@ if ( 'shared_prefill' === $coll_action && $coll_is_new && ! $coll_not_found && !
 
 			if ( $coll_can_rebrickable && '' !== Rebrickable::get_api_key() ) {
 				$coll_lookup_ref = Rebrickable::parse_id( (string) ( ! empty( $coll_values['rebrickable_id'] ) ? $coll_values['rebrickable_id'] : ( $coll_values['catalog_number'] ?? '' ) ) );
+			} elseif ( $coll_can_books ) {
+				$coll_lookup_ref = Books::normalize_isbn( (string) ( $coll_values['isbn'] ?? '' ) );
 			} elseif ( $coll_can_look_up && Numista::has_api_key() ) {
 				$coll_lookup_id  = Numista::parse_id( (string) ( $coll_values['numista_id'] ?? '' ) );
 				$coll_lookup_ref = $coll_lookup_id ? (string) $coll_lookup_id : '';
@@ -482,6 +505,10 @@ require __DIR__ . '/_head.php';
 
 			<?php if ( $coll_can_rebrickable ) : ?>
 				<?php require __DIR__ . '/_rebrickable-lookup.php'; ?>
+			<?php endif; ?>
+
+			<?php if ( $coll_can_books ) : ?>
+				<?php require __DIR__ . '/_books-lookup.php'; ?>
 			<?php endif; ?>
 
 			<form class="panel" data-coll-item-form

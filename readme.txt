@@ -202,6 +202,19 @@ required for lookups. Private notes, prices and your own photos are not sent.
 [Terms](https://rebrickable.com/terms/) |
 [Privacy policy](https://rebrickable.com/privacy/)
 
+= Open Library =
+
+When you request a book lookup, the server contacts `openlibrary.org` with the
+ISBN and author identifiers needed to resolve the edition's author names.
+Open Library receives the server IP and a user agent identifying this plugin.
+No account or API key is required. Private notes, prices and photos are not sent.
+Successful responses are cached locally for a year. A lookup fills an editable
+draft and does not create a book until you save it. Cover images are not imported.
+
+[API documentation](https://openlibrary.org/developers/api) |
+[Terms](https://archive.org/about/terms.php) |
+[Privacy policy](https://archive.org/about/terms.php#privacy)
+
 = Public collection comparison =
 
 When a visitor submits another public collection URL for comparison, their
