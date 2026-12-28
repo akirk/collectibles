@@ -397,13 +397,13 @@ require __DIR__ . '/_head.php';
 			<section class="message">
 				<h1><?php echo esc_html__( 'Item not found', 'collectibles' ); ?></h1>
 				<p><?php echo esc_html__( 'The requested item is not available.', 'collectibles' ); ?></p>
-				<p><a class="button" href="<?php echo esc_url( App::get_url() ); ?>"><?php echo esc_html__( 'Back to collections', 'collectibles' ); ?></a></p>
+				<p><a class="button" href="<?php echo esc_url( App::get_url( 'collection' ) ); ?>"><?php echo esc_html__( 'Back to collections', 'collectibles' ); ?></a></p>
 			</section>
 		<?php elseif ( $coll_forbidden ) : ?>
 			<section class="message">
 				<h1><?php echo esc_html__( 'Access denied', 'collectibles' ); ?></h1>
 				<p><?php echo esc_html__( 'You do not have permission to edit items in this collection.', 'collectibles' ); ?></p>
-				<p><a class="button" href="<?php echo esc_url( App::get_url() ); ?>"><?php echo esc_html__( 'Back to collections', 'collectibles' ); ?></a></p>
+				<p><a class="button" href="<?php echo esc_url( App::get_url( 'collection' ) ); ?>"><?php echo esc_html__( 'Back to collections', 'collectibles' ); ?></a></p>
 			</section>
 		<?php else : ?>
 			<header class="topbar">

@@ -117,11 +117,20 @@ class App extends BaseApp {
 	}
 
 	/**
+	 * Get the current user's preferred landing view.
+	 */
+	public static function get_default_view(): string {
+		return 'items' === get_user_meta( get_current_user_id(), 'coll_default_view', true ) ? 'items' : 'collections';
+	}
+
+	/**
 	 * Declare the app's routes. BaseApp calls this during init().
 	 */
 	protected function setup_routes(): void {
-		$this->app->route( '' );
+		$this->app->route( '', 'home.php' );
+		$this->app->route( 'collection', 'index.php' );
 		$this->app->route( 'search', 'search.php' );
+		$this->app->route( 'items', 'items.php' );
 		$this->app->route( 'origins', 'origins.php' );
 		$this->app->route( 'settings', 'settings.php' );
 
@@ -147,14 +156,15 @@ class App extends BaseApp {
 	 * Add the app's menu items.
 	 */
 	protected function setup_menu(): void {
-		$this->app->add_menu_item( 'collections', __( 'Collections', 'collectibles' ), self::get_url() );
+		$this->app->add_menu_item( 'collections', __( 'Collections', 'collectibles' ), self::get_url( 'collection' ) );
 		if ( is_user_logged_in() ) {
 			foreach ( Collection::get_for_current_user() as $collection ) {
 				if ( current_user_can( 'edit_post', $collection->ID ) ) {
-					$this->app->add_menu_item( 'collection-' . $collection->ID, $collection->post_title, self::get_url( $collection->ID ) );
+					$this->app->add_menu_item( 'collection-' . $collection->ID, $collection->post_title, self::get_url( $collection->ID ), array( 'parent' => 'collections' ) );
 				}
 			}
 		}
+		$this->app->add_menu_item( 'items', __( 'All items', 'collectibles' ), self::get_url( 'items' ) );
 		$this->app->add_menu_item( 'search', __( 'Search', 'collectibles' ), self::get_url( 'search' ) );
 		$this->app->add_menu_item( 'settings', __( 'Settings', 'collectibles' ), self::get_url( 'settings' ) );
 	}

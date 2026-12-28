@@ -11,6 +11,9 @@ if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
 
+$coll_all_items = ! empty( $coll_all_items );
+$coll_list_url  = App::get_url( $coll_all_items ? 'items' : 'search' );
+
 // phpcs:disable WordPress.Security.NonceVerification.Recommended -- Read-only search form.
 $coll_search    = isset( $_GET['q'] ) ? sanitize_text_field( wp_unslash( $_GET['q'] ) ) : '';
 $coll_status    = isset( $_GET['status'] ) ? sanitize_key( wp_unslash( $_GET['status'] ) ) : '';
@@ -39,7 +42,7 @@ if ( $coll_scope && ! in_array( $coll_scope, array_map( 'absint', $coll_known_id
 	$coll_scope = 0;
 }
 
-$coll_items = $coll_has_query
+$coll_items = ( $coll_all_items || $coll_has_query )
 	? Item::query(
 		array(
 			'collection' => $coll_scope,
@@ -63,15 +66,15 @@ $coll_origin_options = $coll_scope && ! Schema::supports_origins( Collection::ge
 		)
 	);
 
-$coll_page_title = __( 'Search', 'collectibles' );
+$coll_page_title = $coll_all_items ? __( 'All items', 'collectibles' ) : __( 'Search', 'collectibles' );
 
 require __DIR__ . '/_head.php';
 ?>
 
 		<header class="topbar">
 			<div>
-				<a class="crumb" href="<?php echo esc_url( App::get_url() ); ?>"><?php echo esc_html__( 'Collections', 'collectibles' ); ?></a>
-				<h1><?php echo esc_html__( 'Search', 'collectibles' ); ?></h1>
+				<a class="crumb" href="<?php echo esc_url( App::get_url( 'collection' ) ); ?>"><?php echo esc_html__( 'Collections', 'collectibles' ); ?></a>
+				<h1><?php echo esc_html( $coll_page_title ); ?></h1>
 				<p class="eyebrow"><?php echo esc_html__( 'Titles, notes, tags and every recorded field.', 'collectibles' ); ?></p>
 			</div>
 		</header>
@@ -84,7 +87,7 @@ require __DIR__ . '/_head.php';
 				</a>
 			</section>
 		<?php else : ?>
-			<form class="toolbar" method="get" action="<?php echo esc_url( App::get_url( 'search' ) ); ?>">
+			<form class="toolbar" method="get" action="<?php echo esc_url( $coll_list_url ); ?>">
 				<div class="toolbar-search">
 					<label class="screen-reader-text" for="coll_q"><?php echo esc_html__( 'Search', 'collectibles' ); ?></label>
 					<input id="coll_q" name="q" type="search" value="<?php echo esc_attr( $coll_search ); ?>" placeholder="<?php echo esc_attr__( 'Search everything…', 'collectibles' ); ?>" autofocus>
@@ -148,7 +151,7 @@ require __DIR__ . '/_head.php';
 				<button class="button button-primary" type="submit"><?php echo esc_html__( 'Search', 'collectibles' ); ?></button>
 			</form>
 
-			<?php if ( $coll_has_query ) : ?>
+			<?php if ( $coll_all_items || $coll_has_query ) : ?>
 				<?php if ( empty( $coll_items ) ) : ?>
 					<section class="empty-state">
 						<h2><?php echo esc_html__( 'No matches', 'collectibles' ); ?></h2>
@@ -159,26 +162,38 @@ require __DIR__ . '/_head.php';
 						<?php
 						echo esc_html(
 							sprintf(
-								/* translators: %s: number of matching entries */
-								_n( '%s match', '%s matches', count( $coll_items ), 'collectibles' ),
+								/* translators: %s: number of entries. */
+								_n( '%s item', '%s items', count( $coll_items ), 'collectibles' ),
 								number_format_i18n( count( $coll_items ) )
 							)
 						);
 						?>
 					</p>
 
-					<section class="item-grid" aria-label="<?php echo esc_attr__( 'Search results', 'collectibles' ); ?>">
-						<?php
-						foreach ( $coll_items as $coll_card_item ) {
-							$coll_card_collection_id   = absint( $coll_card_item->post_parent );
-							$coll_card_kind            = Collection::get_kind( $coll_card_collection_id );
-							$coll_card_currency        = Collection::get_currency( $coll_card_collection_id );
-							$coll_card_show_collection = true;
+					<div class="coll-public-browser">
+						<input class="screen-reader-text" type="radio" name="coll_public_view" id="coll-public-gallery" checked>
+						<label class="coll-public-view" for="coll-public-gallery" title="<?php echo esc_attr__( 'Gallery view', 'collectibles' ); ?>">
+							<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round" aria-hidden="true" focusable="false"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/></svg>
+							<span class="screen-reader-text"><?php echo esc_html__( 'Gallery view', 'collectibles' ); ?></span>
+						</label>
+						<input class="screen-reader-text" type="radio" name="coll_public_view" id="coll-public-expanded">
+						<label class="coll-public-view" for="coll-public-expanded" title="<?php echo esc_attr__( 'Detailed view', 'collectibles' ); ?>">
+							<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><rect x="3" y="3" width="5" height="7" rx="1"/><rect x="3" y="14" width="5" height="7" rx="1"/><path d="M12 4h9M12 8h6M12 15h9M12 19h6"/></svg>
+							<span class="screen-reader-text"><?php echo esc_html__( 'Detailed view', 'collectibles' ); ?></span>
+						</label>
+						<section class="item-grid" aria-label="<?php echo esc_attr( $coll_all_items ? __( 'Items', 'collectibles' ) : __( 'Search results', 'collectibles' ) ); ?>">
+							<?php
+							foreach ( $coll_items as $coll_card_item ) {
+								$coll_card_collection_id   = absint( $coll_card_item->post_parent );
+								$coll_card_kind            = Collection::get_kind( $coll_card_collection_id );
+								$coll_card_currency        = Collection::get_currency( $coll_card_collection_id );
+								$coll_card_show_collection = true;
 
-							require __DIR__ . '/_item-card.php';
-						}
-						?>
-					</section>
+								require __DIR__ . '/_item-card.php';
+							}
+							?>
+						</section>
+					</div>
 				<?php endif; ?>
 			<?php endif; ?>
 		<?php endif; ?>

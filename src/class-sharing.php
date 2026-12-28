@@ -48,7 +48,7 @@ class Sharing {
 	 * @param string $slug Collection slug.
 	 */
 	private static function is_public_slug( string $slug ): bool {
-		return '' !== $slug && ! ctype_digit( $slug ) && ! in_array( $slug, array( 'new', 'search', 'origins', 'settings', 'collection' ), true );
+		return '' !== $slug && ! ctype_digit( $slug ) && ! in_array( $slug, array( 'new', 'search', 'origins', 'settings', 'collection', 'items' ), true );
 	}
 
 	/** Serve public projections before the private app checks authentication. */

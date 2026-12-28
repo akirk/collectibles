@@ -115,18 +115,18 @@ require __DIR__ . '/_head.php';
 			<section class="message">
 				<h1><?php echo esc_html__( 'Collection not found', 'collectibles' ); ?></h1>
 				<p><?php echo esc_html__( 'The requested collection is not available.', 'collectibles' ); ?></p>
-				<p><a class="button" href="<?php echo esc_url( App::get_url() ); ?>"><?php echo esc_html__( 'Back to collections', 'collectibles' ); ?></a></p>
+				<p><a class="button" href="<?php echo esc_url( App::get_url( 'collection' ) ); ?>"><?php echo esc_html__( 'Back to collections', 'collectibles' ); ?></a></p>
 			</section>
 		<?php elseif ( $coll_forbidden ) : ?>
 			<section class="message">
 				<h1><?php echo esc_html__( 'Access denied', 'collectibles' ); ?></h1>
 				<p><?php echo esc_html__( 'You do not have permission to view this collection.', 'collectibles' ); ?></p>
-				<p><a class="button" href="<?php echo esc_url( App::get_url() ); ?>"><?php echo esc_html__( 'Back to collections', 'collectibles' ); ?></a></p>
+				<p><a class="button" href="<?php echo esc_url( App::get_url( 'collection' ) ); ?>"><?php echo esc_html__( 'Back to collections', 'collectibles' ); ?></a></p>
 			</section>
 		<?php else : ?>
 			<header class="topbar">
 				<div>
-					<a class="crumb" href="<?php echo esc_url( App::get_url() ); ?>"><?php echo esc_html__( 'Collections', 'collectibles' ); ?></a>
+					<a class="crumb" href="<?php echo esc_url( App::get_url( 'collection' ) ); ?>"><?php echo esc_html__( 'Collections', 'collectibles' ); ?></a>
 					<h1>
 						<span class="title-icon" aria-hidden="true"><?php echo esc_html( Schema::get_kind_icon( $coll_kind ) ); ?></span>
 						<?php echo esc_html( get_the_title( $coll_collection ) ); ?>

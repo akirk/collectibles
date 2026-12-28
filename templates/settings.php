@@ -24,6 +24,9 @@ if ( 'save_settings' === $coll_action ) {
 	} elseif ( '' === Rebrickable::sanitize_lego_locale( $coll_lego_locale ) ) {
 		$coll_form_error = __( 'Enter a LEGO language-region code such as en-us, en-gb or de-at.', 'collectibles' );
 	} else {
+		$coll_default_view = isset( $_POST['coll_default_view'] ) ? sanitize_key( wp_unslash( $_POST['coll_default_view'] ) ) : 'collections';
+		update_user_meta( get_current_user_id(), 'coll_default_view', 'items' === $coll_default_view ? 'items' : 'collections' );
+
 		Numista::save_credentials(
 			array(
 				'client_name' => isset( $_POST['coll_numista_client_name'] ) ? sanitize_text_field( wp_unslash( $_POST['coll_numista_client_name'] ) ) : '',
@@ -59,7 +62,7 @@ require __DIR__ . '/_head.php';
 
 		<header class="topbar">
 			<div>
-				<a class="crumb" href="<?php echo esc_url( App::get_url() ); ?>"><?php echo esc_html__( 'Collections', 'collectibles' ); ?></a>
+				<a class="crumb" href="<?php echo esc_url( App::get_url( 'collection' ) ); ?>"><?php echo esc_html__( 'Collections', 'collectibles' ); ?></a>
 				<h1><?php echo esc_html( $coll_page_title ); ?></h1>
 			</div>
 		</header>
@@ -75,6 +78,18 @@ require __DIR__ . '/_head.php';
 		<form class="settings-form" method="post" action="<?php echo esc_url( App::get_url( 'settings' ) ); ?>">
 			<input type="hidden" name="coll_action" value="save_settings">
 			<?php wp_nonce_field( 'coll_save_settings', 'coll_nonce' ); ?>
+
+			<section class="panel" aria-labelledby="coll-display-settings">
+				<h2 id="coll-display-settings"><?php echo esc_html__( 'Display', 'collectibles' ); ?></h2>
+				<div class="field">
+					<label for="coll_default_view"><?php echo esc_html__( 'Default view', 'collectibles' ); ?></label>
+					<select id="coll_default_view" name="coll_default_view">
+						<option value="collections" <?php selected( App::get_default_view(), 'collections' ); ?>><?php echo esc_html__( 'Collections', 'collectibles' ); ?></option>
+						<option value="items" <?php selected( App::get_default_view(), 'items' ); ?>><?php echo esc_html__( 'All items', 'collectibles' ); ?></option>
+					</select>
+					<p class="field-hint"><?php echo esc_html__( 'Choose what you see when opening Collectibles. This setting applies only to your account.', 'collectibles' ); ?></p>
+				</div>
+			</section>
 
 			<?php if ( current_user_can( 'manage_options' ) ) : ?>
 				<section class="panel" aria-labelledby="coll-sharing-settings">
