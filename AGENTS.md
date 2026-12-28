@@ -219,6 +219,25 @@ win, unavailable covers are normal, and other import failures keep the book save
 The form and add-item ability share `Books::import_photo()`. Test offline in CI with
 `tests/books.php`; seed edition, author, work and series transients instead of calling the API.
 
+### More from this series
+
+Private book detail pages load their series section separately through an item-scoped
+nonce on the same authorized route. `Series::get_for_item()` checks both item and
+collection capabilities. `Books::get_series_catalog()` reads ordered series seeds
+and one batch of edition suggestions, defaulting to the book's stored language
+(or the provider edition language). Edition subtitles and edition-specific covers
+are shown. A required language is carried into the ordinary ISBN lookup and checked
+against the authoritative edition record before preparing the draft.
+
+Match presence by work, not by ISBN alone: use verified saved work identities,
+metadata caches, exact edition ISBNs, then batched resolution of older unlinked
+ISBNs. `_coll_book_identity` is private and scoped to the current ISBN; changing
+ISBN invalidates it. Count titles once, keep wishlists separate, and never search
+another collection for membership. Reads do not create books. The card actions
+POST to the existing authorized lookup form and require the ordinary save. Show
+at most three series and the first 100 titles of each, with a full-series link.
+Seed endpoint caches in `tests/book-series.php`; no live API requests are needed.
+
 ### Geography
 
 Where an item comes from is one field: `origin_code`, a stored (lowercased,

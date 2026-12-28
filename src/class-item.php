@@ -532,6 +532,10 @@ class Item {
 			update_post_meta( $item_id, $field['key'], $value );
 		}
 
+		if ( Books::supports_kind( $kind ) ) {
+			Books::remember_work( $item_id );
+		}
+
 		self::save_lots( $item_id, $kind, $source );
 		$private_sources = Numista::sanitize_confirmations( $source['coll_numista_private'] ?? array() );
 		Numista::keep_sources_private( $item_id, $private_sources );

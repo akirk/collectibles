@@ -206,6 +206,8 @@ required for lookups. Private notes, prices and your own photos are not sent.
 
 When you request a book lookup, the server contacts `openlibrary.org` with the
 ISBN and author, work and series identifiers needed to resolve book metadata.
+Series panels also request public series/work identifiers and may send unlinked
+ISBNs from the current collection to resolve older editions in batches.
 Open Library receives the server IP and a user agent identifying this plugin.
 No account or API key is required. Private notes, prices and photos are not sent.
 Successful responses are cached locally for a year. A lookup fills an editable

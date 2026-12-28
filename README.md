@@ -79,6 +79,11 @@ and language when available. It also resolves structured work series and imports
 numeric series positions when unambiguous. No account or API key is needed. Check
 the details against your copy before saving; missing series numbers stay manual. ISBNs accept spaces,
 hyphens and an optional ISBN prefix and are checked for valid check digits.
+Book detail pages include “More from this series”, showing owned titles and
+wishlist entries in this collection. Suggestions follow the book's language and
+show edition titles, subtitles and covers. Language is checked again when opening
+a draft. Different ISBNs can match the same title; older unlinked ISBNs are resolved
+in cached batches. Owned and wishlist actions open the normal form for review.
 Successful metadata lookups are cached for a year. After Fetch, the matched cover is previewed immediately. Saving a book with an
 ISBN and no photos automatically imports an available cover as its front and main photo.
 Your own uploaded photos take priority. Missing covers do not prevent saving.

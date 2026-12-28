@@ -13,6 +13,10 @@ if ( ! defined( 'ABSPATH' ) ) {
 ?>
 <form class="panel panel-lookup" data-coll-books-lookup method="post" action="<?php echo esc_url( $coll_form_url ); ?>">
 	<input type="hidden" name="coll_action" value="books_lookup">
+	<?php
+	if ( ! empty( $coll_lookup_language ) ) :
+		?>
+		<input type="hidden" name="coll_books_language" value="<?php echo esc_attr( $coll_lookup_language ); ?>"><?php endif; ?>
 	<?php wp_nonce_field( 'coll_books_lookup_' . $coll_collection_id, 'coll_nonce' ); ?>
 	<div class="field">
 		<label for="coll_books_ref"><?php echo esc_html__( 'Fill in from Open Library', 'collectibles' ); ?></label>

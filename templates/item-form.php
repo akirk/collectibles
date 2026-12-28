@@ -43,6 +43,7 @@ $coll_action   = isset( $_POST['coll_action'] ) ? sanitize_key( wp_unslash( $_PO
 // Catalogue lookups fill the form in without saving anything.
 $coll_form_notice      = '';
 $coll_lookup_ref       = '';
+$coll_lookup_language  = '';
 $coll_prefill          = array();
 $coll_catalog_preview  = '';
 $coll_catalog_label    = __( 'Catalogue image', 'collectibles' );
@@ -131,7 +132,8 @@ if ( ! $coll_not_found && ! $coll_forbidden && '' !== $coll_action ) {
 		if ( ! wp_verify_nonce( $coll_nonce, 'coll_books_lookup_' . $coll_collection_id ) ) {
 			$coll_form_error = __( 'The lookup could not be run. Reload and try again.', 'collectibles' );
 		} else {
-			$coll_book = Books::lookup( $coll_lookup_ref );
+			$coll_lookup_language = isset( $_POST['coll_books_language'] ) ? sanitize_key( wp_unslash( $_POST['coll_books_language'] ) ) : '';
+			$coll_book            = Books::lookup( $coll_lookup_ref, $coll_lookup_language );
 			if ( is_wp_error( $coll_book ) ) {
 				$coll_form_error = $coll_book->get_error_message();
 			} else {

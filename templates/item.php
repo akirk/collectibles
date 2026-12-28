@@ -92,6 +92,27 @@ if ( ! $coll_not_found && ! $coll_forbidden ) {
 $coll_page_title  = $coll_item ? get_the_title( $coll_item ) : __( 'Item', 'collectibles' );
 $coll_shell_class = 'shell shell-mid';
 
+$coll_series_data = null;
+$coll_series_mode = isset( $_GET['coll_book_series'] ) ? sanitize_key( wp_unslash( $_GET['coll_book_series'] ) ) : ''; // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- Verified below before provider reads.
+if ( '' !== $coll_series_mode ) {
+	$coll_series_nonce = isset( $_GET['_coll_series_nonce'] ) ? sanitize_text_field( wp_unslash( $_GET['_coll_series_nonce'] ) ) : ''; // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- Verified below.
+	if ( $coll_not_found || $coll_forbidden || ! wp_verify_nonce( $coll_series_nonce, 'coll_book_series_' . $coll_item_id ) ) {
+		wp_send_json_error( array( 'message' => __( 'Reload the book page and try again.', 'collectibles' ) ), 403 );
+	}
+	$coll_series_language = isset( $_GET['language'] ) ? sanitize_text_field( wp_unslash( $_GET['language'] ) ) : ''; // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- Collection-scoped read authorized above.
+	$coll_series_data     = Series::get_for_item( $coll_item_id, $coll_series_language );
+	if ( 'json' === $coll_series_mode ) {
+		if ( is_wp_error( $coll_series_data ) ) {
+			wp_send_json_error( array( 'message' => $coll_series_data->get_error_message() ) );
+		}
+		ob_start();
+		require __DIR__ . '/_book-series-results.php';
+		$coll_series_html = ob_get_clean();
+		nocache_headers();
+		wp_send_json_success( array( 'html' => $coll_series_html ) );
+	}
+}
+
 require __DIR__ . '/_head.php';
 ?>
 
@@ -286,6 +307,9 @@ require __DIR__ . '/_head.php';
 					<?php endif; ?>
 				</div>
 			</div>
+			<?php if ( Books::supports_kind( $coll_kind ) && Books::normalize_isbn( $coll_values['isbn'] ?? '' ) && current_user_can( 'edit_post', $coll_collection_id ) ) : ?>
+				<?php require __DIR__ . '/_book-series.php'; ?>
+			<?php endif; ?>
 		<?php endif; ?>
 
 <?php

@@ -13,6 +13,230 @@ namespace Collectibles;
 class Books {
 
 	/**
+	 * Identify an existing book without making one request per collection item.
+	 *
+	 * @param int $item_id Book item ID.
+	 */
+	public static function get_cached_work_key( int $item_id ): string {
+		$isbn = self::normalize_isbn( (string) get_post_meta( $item_id, 'isbn', true ) );
+		if ( '' === $isbn ) {
+			return '';
+		}
+		$edition = get_transient( 'coll_books_' . md5( 'isbn/' . $isbn . '.json' ) );
+		if ( is_array( $edition ) && is_array( $edition['works'] ?? null ) && 1 === count( $edition['works'] ) ) {
+			$ref = reset( $edition['works'] );
+			$key = is_array( $ref ) ? ( $ref['key'] ?? '' ) : '';
+			if ( is_string( $key ) && preg_match( '~^/works/OL\d+W$~', $key ) ) {
+				return $key;
+			}
+		}
+		$identity = get_post_meta( $item_id, '_coll_book_identity', true );
+		$resolved = get_transient( 'coll_book_work_' . $isbn );
+		if ( is_string( $resolved ) && preg_match( '~^/works/OL\d+W$~', $resolved ) ) {
+			return $resolved;
+		}
+		return is_array( $identity ) && ( $identity['isbn'] ?? '' ) === $isbn && is_string( $identity['work'] ?? null ) && preg_match( '~^/works/OL\d+W$~', $identity['work'] ) ? $identity['work'] : '';
+	}
+
+	/**
+	 * Resolve older, unlinked ISBNs in batches, accepting only unambiguous works.
+	 *
+	 * @param string[] $isbns ISBNs from the authorized collection.
+	 * @return true|\WP_Error
+	 */
+	public static function resolve_work_keys( array $isbns ) {
+		$isbns = array_values( array_unique( array_filter( array_map( array( __CLASS__, 'normalize_isbn' ), $isbns ) ) ) );
+		sort( $isbns, SORT_STRING );
+		foreach ( array_chunk( $isbns, 50 ) as $batch ) {
+			$path = 'search.json?' . http_build_query(
+				array(
+					'q'      => 'isbn:(' . implode( ' OR ', $batch ) . ')',
+					'fields' => 'key,isbn',
+					'limit'  => 100,
+				),
+				'',
+				'&',
+				PHP_QUERY_RFC3986
+			);
+			$data = self::request( $path );
+			if ( is_wp_error( $data ) ) {
+				return $data;
+			}
+			$matches = array();
+			foreach ( (array) ( $data['docs'] ?? array() ) as $doc ) {
+				$key = is_array( $doc ) ? ( $doc['key'] ?? '' ) : '';
+				if ( ! is_string( $key ) || ! preg_match( '~^/works/OL\d+W$~', $key ) ) {
+					continue;
+				}
+				foreach ( (array) ( $doc['isbn'] ?? array() ) as $ref ) {
+					$isbn = is_string( $ref ) ? self::normalize_isbn( $ref ) : '';
+					if ( in_array( $isbn, $batch, true ) ) {
+						$matches[ $isbn ][ $key ] = true;
+					}
+				}
+			}
+			foreach ( $matches as $isbn => $works ) {
+				if ( 1 === count( $works ) ) {
+					set_transient( 'coll_book_work_' . $isbn, (string) array_key_first( $works ), YEAR_IN_SECONDS );
+				}
+			}
+		}
+		return true;
+	}
+
+	/**
+	 * Retain a verified work identity across metadata cache expiry and ISBN edits.
+	 *
+	 * @param int $item_id Book item ID; the save caller has authorized the edit.
+	 */
+	public static function remember_work( int $item_id ): void {
+		$key = self::get_cached_work_key( $item_id );
+		if ( '' === $key ) {
+			delete_post_meta( $item_id, '_coll_book_identity' );
+			return;
+		}
+		update_post_meta(
+			$item_id,
+			'_coll_book_identity',
+			array(
+				'isbn' => self::normalize_isbn( (string) get_post_meta( $item_id, 'isbn', true ) ),
+				'work' => $key,
+			)
+		);
+	}
+
+	/**
+	 * Read ordered series members and suggested editions in the book's language.
+	 *
+	 * @param string $reference ISBN of the current book.
+	 * @param string $language  Three-letter MARC code, "all", or empty to follow the book.
+	 * @return array|\WP_Error
+	 */
+	public static function get_series_catalog( string $reference, string $language = '' ) {
+		$isbn = self::normalize_isbn( $reference );
+		if ( '' === $isbn || ( '' !== $language && 'all' !== $language && ! preg_match( '/^[a-z]{3}$/', $language ) ) ) {
+			return new \WP_Error( 'coll_series_input', __( 'A valid book ISBN and language are required.', 'collectibles' ) );
+		}
+		$edition = self::request( 'isbn/' . $isbn . '.json' );
+		if ( is_wp_error( $edition ) ) {
+			return $edition;
+		}
+		if ( '' === $language ) {
+			$language = 'all';
+			foreach ( (array) ( $edition['languages'] ?? array() ) as $ref ) {
+				if ( is_array( $ref ) && is_string( $ref['key'] ?? null ) && preg_match( '~^/languages/([a-z]{3})$~', $ref['key'], $matches ) ) {
+					$language = $matches[1];
+					break;
+				}
+			}
+		}
+		$work     = self::get_work( $edition );
+		$sections = array();
+		$keys     = array();
+		foreach ( array_slice( (array) ( $work['series'] ?? array() ), 0, 3 ) as $edge ) {
+			$key = is_array( $edge ) && is_array( $edge['series'] ?? null ) ? ( $edge['series']['key'] ?? '' ) : '';
+			if ( ! is_string( $key ) || ! preg_match( '~^/series/OL\d+L$~', $key ) || isset( $sections[ $key ] ) ) {
+				continue;
+			}
+			$series = self::request( ltrim( $key, '/' ) . '.json' );
+			$seeds  = self::request( ltrim( $key, '/' ) . '/seeds.json?limit=100' );
+			if ( is_wp_error( $series ) || is_wp_error( $seeds ) ) {
+				return is_wp_error( $series ) ? $series : $seeds;
+			}
+			$entries = array();
+			foreach ( array_slice( (array) ( $seeds['entries'] ?? array() ), 0, 100 ) as $seed ) {
+				$work_key = is_array( $seed ) ? ( $seed['url'] ?? '' ) : '';
+				if ( ! is_string( $work_key ) || ! preg_match( '~^/works/OL\d+W$~', $work_key ) || isset( $entries[ $work_key ] ) ) {
+					continue;
+				}
+				$cover = '';
+				$image = is_array( $seed['picture'] ?? null ) ? ( $seed['picture']['url'] ?? '' ) : '';
+				if ( is_string( $image ) && preg_match( '~^(?:https?:)?//covers\.openlibrary\.org/[bw]/id/([1-9]\d*)-[SML]\.jpg$~', $image, $matches ) ) {
+					$cover = 'https://covers.openlibrary.org/b/id/' . $matches[1] . '-M.jpg?default=false';
+				}
+				$entries[ $work_key ] = array(
+					'work'       => $work_key,
+					'title'      => self::text( $seed['title'] ?? '' ),
+					'work_title' => self::text( $seed['title'] ?? '' ),
+					'cover'      => $cover,
+					'isbn'       => '',
+				);
+				$keys[ $work_key ]    = $work_key;
+			}
+			$sections[ $key ] = array(
+				'key'     => $key,
+				'name'    => self::text( $series['name'] ?? '' ),
+				'entries' => $entries,
+				'total'   => max( count( $entries ), (int) ( $seeds['size'] ?? 0 ) ),
+			);
+		}
+		if ( $keys ) {
+			// One search for all displayed works, never one search per card.
+			$search = self::request( self::get_series_search_path( array_values( $keys ), $language ) );
+			if ( is_wp_error( $search ) ) {
+				return $search;
+			}
+			foreach ( (array) ( $search['docs'] ?? array() ) as $doc ) {
+				$key       = is_array( $doc ) ? ( $doc['key'] ?? '' ) : '';
+				$candidate = is_array( $doc['editions']['docs'][0] ?? null ) ? $doc['editions']['docs'][0] : array();
+				if ( ! is_string( $key ) || ! isset( $keys[ $key ] ) || ( 'all' !== $language && ! in_array( $language, (array) ( $candidate['language'] ?? array() ), true ) ) ) {
+					continue;
+				}
+				$isbn = '';
+				foreach ( (array) ( $candidate['isbn'] ?? array() ) as $identifier ) {
+					$valid = is_string( $identifier ) ? self::normalize_isbn( $identifier ) : '';
+					if ( strlen( $valid ) > strlen( $isbn ) ) {
+						$isbn = $valid;
+					}
+				}
+				foreach ( $sections as &$section ) {
+					if ( isset( $section['entries'][ $key ] ) && '' !== $isbn ) {
+						$section['entries'][ $key ]['isbn']  = $isbn;
+						$section['entries'][ $key ]['title'] = '' !== self::get_edition_title( $candidate ) ? self::get_edition_title( $candidate ) : $section['entries'][ $key ]['title'];
+						if ( is_int( $candidate['cover_i'] ?? null ) && $candidate['cover_i'] > 0 ) {
+							$section['entries'][ $key ]['cover'] = 'https://covers.openlibrary.org/b/id/' . $candidate['cover_i'] . '-M.jpg?default=false';
+						}
+					}
+				}
+				unset( $section );
+			}
+		}
+		return array(
+			'language' => $language,
+			'sections' => array_values( $sections ),
+		);
+	}
+
+	/**
+	 * Build a stable, cacheable batch search for series works and their editions.
+	 *
+	 * @param string[] $keys     Validated Open Library work keys.
+	 * @param string   $language MARC code or "all".
+	 */
+	private static function get_series_search_path( array $keys, string $language ): string {
+		sort( $keys, SORT_STRING );
+		return 'search.json?' . http_build_query(
+			array(
+				'q'      => 'key:(' . implode( ' OR ', $keys ) . ')' . ( 'all' === $language ? '' : ' language:' . $language ),
+				'fields' => 'key,title,editions,editions.key,editions.title,editions.subtitle,editions.language,editions.isbn,editions.cover_i',
+				'limit'  => 300,
+			),
+			'',
+			'&',
+			PHP_QUERY_RFC3986
+		);
+	}
+
+	/**
+	 * Display a provider language code consistently with imported book metadata.
+	 *
+	 * @param string $code Three-letter MARC code.
+	 */
+	public static function get_language_name( string $code ): string {
+		return self::map_languages( array( array( 'key' => '/languages/' . $code ) ) );
+	}
+
+	/**
 	 * Find an edition's cover using a provider-issued cover ID, never a remote URL.
 	 *
 	 * @param string $reference ISBN.
@@ -64,6 +288,7 @@ class Books {
 		}
 		try {
 			$url = self::get_cover_url( $isbn );
+			self::remember_work( $item_id );
 			if ( is_wp_error( $url ) || '' === $url ) {
 				return is_wp_error( $url ) ? $url : 0;
 			}
@@ -139,9 +364,10 @@ class Books {
 	 * Look up the edition identified by an ISBN and resolve its authors.
 	 *
 	 * @param string $reference ISBN.
+	 * @param string $language Optional MARC language required for series suggestions.
 	 * @return array|\WP_Error Editable draft or lookup error.
 	 */
-	public static function lookup( string $reference ) {
+	public static function lookup( string $reference, string $language = '' ) {
 		$isbn = self::normalize_isbn( $reference );
 		if ( '' === $isbn ) {
 			return new \WP_Error( 'collectibles_isbn_invalid', __( 'Enter a valid ISBN-10 or ISBN-13. Spaces and hyphens are welcome.', 'collectibles' ) );
@@ -149,6 +375,17 @@ class Books {
 		$edition = self::request( 'isbn/' . $isbn . '.json' );
 		if ( is_wp_error( $edition ) ) {
 			return $edition;
+		}
+		if ( '' !== $language ) {
+			$verified = false;
+			foreach ( (array) ( $edition['languages'] ?? array() ) as $ref ) {
+				if ( is_array( $ref ) && is_string( $ref['key'] ?? null ) && preg_match( '~^/languages/([a-z]{3})$~', $ref['key'], $matches ) && self::get_language_name( $matches[1] ) === self::get_language_name( $language ) ) {
+					$verified = true;
+				}
+			}
+			if ( ! preg_match( '/^[a-z]{3}$/', $language ) || ! $verified ) {
+				return new \WP_Error( 'coll_book_language', __( 'Open Library could not verify this edition in the selected language. Please choose another edition or enter its ISBN.', 'collectibles' ) );
+			}
 		}
 		if ( '' === self::text( $edition['title'] ?? '' ) ) {
 			return new \WP_Error( 'collectibles_book_invalid', __( 'Open Library returned an incomplete book record. You can enter the book manually.', 'collectibles' ) );
@@ -215,7 +452,7 @@ class Books {
 			$values['binding'] = $binding;
 		}
 		return array(
-			'title'  => self::text( $edition['title'] ?? '' ),
+			'title'  => self::get_edition_title( $edition ),
 			'values' => array_filter( $values, 'strlen' ),
 			'tags'   => '',
 			'notes'  => '',
@@ -304,6 +541,20 @@ class Books {
 			$names[] = $fallback[ $code ] ?? ( class_exists( '\Locale' ) ? \Locale::getDisplayLanguage( $code, 'en' ) : $code );
 		}
 		return self::join_text( array_unique( $names ) );
+	}
+
+	/**
+	 * Keep translated subtitles that identify individual volumes of a series.
+	 *
+	 * @param array $edition Edition record or edition search result.
+	 */
+	private static function get_edition_title( array $edition ): string {
+		$title    = self::text( $edition['title'] ?? '' );
+		$subtitle = self::text( $edition['subtitle'] ?? '' );
+		if ( '' !== $subtitle && false === stripos( $title, $subtitle ) ) {
+			return '' === $title ? $subtitle : $title . ': ' . $subtitle;
+		}
+		return $title;
 	}
 
 	/**

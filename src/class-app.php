@@ -122,6 +122,15 @@ class App extends BaseApp {
 			$this->get_url_path()
 		);
 
+		wp_app_enqueue_script(
+			'collectibles-book-series',
+			self::get_asset_url( 'book-series.js' ),
+			array(),
+			(string) filemtime( dirname( __DIR__ ) . '/assets/book-series.js' ),
+			true,
+			$this->get_url_path()
+		);
+
 		$script_path = dirname( __DIR__ ) . '/assets/collectibles.js';
 		$script_ver  = file_exists( $script_path ) ? (string) filemtime( $script_path ) : '1.0.0';
 
