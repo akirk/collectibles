@@ -44,6 +44,19 @@ $coll_make   = static function ( $type, $parent_id, $title ) use ( &$coll_posts,
 	$coll_posts[] = $id;
 	return $id;
 };
+// Keep the API envelope in one fixture builder; individual cases stay readable.
+$coll_search_doc = static function ( $work, $title, $isbn, $language = 'ger', $extra = array() ) {
+	$edition = $extra + array(
+		'title'    => $title,
+		'language' => array( $language ),
+		'isbn'     => array( $isbn ),
+	);
+	return array(
+		'key'      => '/works/' . $work,
+		'editions' => array( 'docs' => array( $edition ) ),
+	);
+};
+
 try {
 	$coll_collection = $coll_make( Collection::POST_TYPE, 0, 'Temporary series checks' );
 	$coll_foreign    = $coll_make( Collection::POST_TYPE, 0, 'Another collection' );
@@ -124,59 +137,23 @@ try {
 		$coll_search,
 		array(
 			'docs' => array(
-				array(
-					'key'      => '/works/OL111W',
-					'editions' => array(
-						'docs' => array(
-							array(
-								'title'    => 'Erstes Buch',
-								'language' => array( 'ger' ),
-								'isbn'     => array( '9783551554376' ),
-							),
-						),
-					),
+				$coll_search_doc( 'OL111W', 'Erstes Buch', '9783551554376' ),
+				$coll_search_doc( 'OL222W', 'Zweites Buch', '9783551311139' ),
+				$coll_search_doc(
+					'OL333W',
+					'Reihe',
+					'9780140328721',
+					'ger',
+					array(
+						'subtitle' => 'Das dritte Buch',
+						'cover_i'  => 12345,
+					)
 				),
-				array(
-					'key'      => '/works/OL222W',
-					'editions' => array(
-						'docs' => array(
-							array(
-								'title'    => 'Zweites Buch',
-								'language' => array( 'ger' ),
-								'isbn'     => array( '9783551311139' ),
-							),
-						),
-					),
-				),
-				array(
-					'key'      => '/works/OL333W',
-					'editions' => array(
-						'docs' => array(
-							array(
-								'title'    => 'Reihe',
-								'subtitle' => 'Das dritte Buch',
-								'language' => array( 'ger' ),
-								'isbn'     => array( '9780140328721' ),
-								'cover_i'  => 12345,
-							),
-						),
-					),
-				),
-				array(
-					'key'      => '/works/OL444W',
-					'editions' => array(
-						'docs' => array(
-							array(
-								'title'    => 'Wrong English edition',
-								'language' => array( 'eng' ),
-								'isbn'     => array( '080442957X' ),
-							),
-						),
-					),
-				),
+				$coll_search_doc( 'OL444W', 'Wrong English edition', '080442957X', 'eng' ),
 			),
 		)
 	);
+
 	$coll_seed(
 		'search.json?' . http_build_query(
 			array(
@@ -202,6 +179,8 @@ try {
 	$coll_data = Series::get_for_item( $coll_source );
 	$coll_assert( ! is_wp_error( $coll_data ) && 'ger' === $coll_data['language'], 'Stored German language must guide suggestions even when the source edition omits its language.' );
 	$coll_section = $coll_data['sections'][0];
+	$coll_card    = $coll_section['entries']['/works/OL111W'];
+	$coll_assert( 'My first German book' === $coll_card['title'] && 'coll-series-card is-owned is-current' === $coll_card['class'], 'Prepared cards must prefer the current book over another owned edition.' );
 	$coll_assert( 1 === $coll_section['owned'] && 1 === $coll_section['wishlist'], 'Count works once across editions and keep wishlist entries separate from owned books.' );
 	$coll_assert( array( '/works/OL111W', '/works/OL222W', '/works/OL333W', '/works/OL444W' ) === array_keys( $coll_section['entries'] ), 'Preserve provider series order and reject external work references.' );
 	$coll_assert( 2 === count( $coll_section['entries']['/works/OL111W']['matches'] ) && $coll_section['entries']['/works/OL111W']['current'], 'Resolve older ISBNs without cached edition links and recognize the current book.' );
@@ -239,6 +218,7 @@ try {
 	);
 	$coll_draft = Books::lookup( '9780140328721', 'ger' );
 	$coll_assert( ! is_wp_error( $coll_draft ) && 'Reihe: Das dritte Buch' === $coll_draft['title'], 'The add draft must retain the translated edition subtitle.' );
+	$coll_assert( ! is_wp_error( Books::lookup( '9780140328721', 'deu' ) ), 'Equivalent provider language codes must accept the same verified German edition.' );
 	$coll_seed(
 		'isbn/9780140328721.json',
 		array(

@@ -9,6 +9,7 @@
 
 use Collectibles\Books;
 
+require_once dirname( __DIR__ ) . '/src/class-catalog.php';
 require_once dirname( __DIR__ ) . '/src/class-books.php';
 
 $coll_valid = array(

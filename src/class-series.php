@@ -24,14 +24,9 @@ class Series {
 			return new \WP_Error( 'coll_series_forbidden', __( 'You cannot view series suggestions for this book.', 'collectibles' ) );
 		}
 		if ( '' === $language ) {
-			$stored = trim( preg_split( '/[;,]/', (string) get_post_meta( $item_id, 'language', true ) )[0] );
-			foreach ( array( 'eng', 'ger', 'fre', 'spa', 'ita', 'por', 'rus', 'jpn', 'chi', 'dut' ) as $code ) {
-				if ( 0 === strcasecmp( $stored, Books::get_language_name( $code ) ) || $stored === $code ) {
-					$language = $code;
-					break;
-				}
-			}
+			$language = Books::get_language_code( (string) get_post_meta( $item_id, 'language', true ) );
 		}
+
 		$catalog = Books::get_series_catalog( (string) get_post_meta( $item_id, 'isbn', true ), $language );
 		if ( is_wp_error( $catalog ) || ! $catalog['sections'] ) {
 			return $catalog;
@@ -88,10 +83,31 @@ class Series {
 			$section['owned']    = 0;
 			$section['wishlist'] = 0;
 			foreach ( $section['entries'] as &$entry ) {
-				$entry['matches']     = $matches[ $entry['work'] ] ?? array();
-				$entry['owned']       = in_array( true, array_column( $entry['matches'], 'owned' ), true );
-				$entry['wishlist']    = in_array( true, array_column( $entry['matches'], 'wishlist' ), true );
-				$entry['current']     = in_array( true, array_column( $entry['matches'], 'current' ), true );
+				$entry['matches']  = $matches[ $entry['work'] ] ?? array();
+				$entry['owned']    = in_array( true, array_column( $entry['matches'], 'owned' ), true );
+				$entry['wishlist'] = in_array( true, array_column( $entry['matches'], 'wishlist' ), true );
+				$entry['current']  = in_array( true, array_column( $entry['matches'], 'current' ), true );
+				$match             = $entry['matches'] ? reset( $entry['matches'] ) : null;
+				foreach ( $entry['matches'] as $candidate ) {
+					if ( $candidate['owned'] || $candidate['current'] ) {
+						$match = $candidate;
+						if ( $candidate['current'] ) {
+							break;
+						}
+					}
+				}
+				$state                = $entry['owned'] ? 'owned' : ( $entry['wishlist'] ? 'wishlist' : 'missing' );
+				$labels               = array(
+					'owned'    => '✓ ' . __( 'You have this title', 'collectibles' ),
+					'wishlist' => '★ ' . __( 'On your wishlist', 'collectibles' ),
+					'missing'  => $match ? Schema::get_status_label( $match['status'] ) : __( 'Not matched in this collection', 'collectibles' ),
+				);
+				$entry['class']       = 'coll-series-card is-' . $state . ( $entry['current'] ? ' is-current' : '' );
+				$entry['label']       = $labels[ $state ];
+				$entry['url']         = $match['url'] ?? '';
+				$entry['title']       = $match ? $match['title'] : $entry['title'];
+				$entry['cover']       = ! empty( $match['cover'] ) ? $match['cover'] : $entry['cover'];
+				$entry['details']     = array_filter( array( $entry['current'] ? __( 'This book', 'collectibles' ) : '', $match['language'] ?? '', $match['isbn'] ?? '' ) );
 				$section['owned']    += $entry['owned'] ? 1 : 0;
 				$section['wishlist'] += ! $entry['owned'] && $entry['wishlist'] ? 1 : 0;
 			}

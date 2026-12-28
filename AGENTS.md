@@ -85,6 +85,7 @@ line are all about the item as a whole, not one piece of it.
   registration, sanitizing, reading and querying.
 - `src/class-numista.php` — the Numista v3 API client and the mapping from a
   catalogue entry onto item fields.
+- `src/class-catalog.php` — shared photo import parent for Books and Rebrickable: authorization, locking, media attachment creation and attribution.
 - `src/class-books.php` — ISBN checksums, cached Open Library edition/author reads and book field mapping.
 - `src/class-geography.php` — territories, continents, flags and the world map
   used by the Origins page.
@@ -205,6 +206,8 @@ when an edition has no authors. No API key or Calibre installation is needed.
 Structured work series are resolved through `/works/{id}.json` and
 `/series/{id}.json` when the work has one series; only numeric positions are
 imported. Edition language codes become editable language names.
+Book language names, aliases and picker options derive from `Books::LANGUAGES`;
+`Series` prepares display values and leaves the series template to render them.
 `Books::normalize_isbn()` accepts ISBN-10/13 with spaces, hyphens and an optional
 ISBN prefix, and checks their checksums. ISBN sanitizing is declared on the schema
 field; the form rejects invalid nonempty ISBNs before saving. Series and

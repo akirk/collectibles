@@ -44,6 +44,12 @@ $coll_render = static function ( $collection_id, $post ) {
 	}
 };
 
+$coll_edge = static function ( $id, $position ) {
+	return array(
+		'series'   => array( 'key' => '/series/' . $id ),
+		'position' => $position,
+	);
+};
 try {
 	$coll_error = Books::lookup( '9780306406158' );
 	$coll_assert( is_wp_error( $coll_error ) && 'collectibles_isbn_invalid' === $coll_error->get_error_code(), 'Invalid ISBNs must fail before any external request.' );
@@ -139,14 +145,7 @@ try {
 	) as $coll_position => $coll_index ) {
 		set_transient(
 			$coll_work_path,
-			array(
-				'series' => array(
-					array(
-						'series'   => array( 'key' => '/series/OL999999991L' ),
-						'position' => $coll_position,
-					),
-				),
-			),
+			array( 'series' => array( $coll_edge( 'OL999999991L', $coll_position ) ) ),
 			HOUR_IN_SECONDS
 		);
 		$coll_result = Books::lookup( '9780306406157' );
@@ -154,18 +153,7 @@ try {
 	}
 	set_transient(
 		$coll_work_path,
-		array(
-			'series' => array(
-				array(
-					'series'   => array( 'key' => '/series/OL999999991L' ),
-					'position' => '1',
-				),
-				array(
-					'series'   => array( 'key' => '/series/OL999999992L' ),
-					'position' => '7',
-				),
-			),
-		),
+		array( 'series' => array( $coll_edge( 'OL999999991L', '1' ), $coll_edge( 'OL999999992L', '7' ) ) ),
 		HOUR_IN_SECONDS
 	);
 	$coll_assert( Books::lookup( '9780306406157' ) === $coll_expected, 'Several work series must not arbitrarily pick a number or overwrite the edition series.' );

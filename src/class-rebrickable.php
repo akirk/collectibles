@@ -10,7 +10,7 @@ namespace Collectibles;
 /**
  * Personal API credentials, cached requests and set field mapping.
  */
-class Rebrickable {
+class Rebrickable extends Catalog {
 
 	public const KEY_META         = 'coll_rebrickable_api_key';
 	public const LEGO_LOCALE_META = 'coll_lego_locale';
@@ -301,59 +301,23 @@ class Rebrickable {
 	}
 
 	/**
-	 * Import a catalogue photo only when an editable LEGO item has no photos.
+	 * Resolve the trusted LEGO image and its catalogue attribution.
 	 *
 	 * @param int $item_id Item ID.
-	 * @return int|\WP_Error Attachment ID, zero when already illustrated, or error.
+	 * @return array|\WP_Error
 	 */
-	public static function import_photo( int $item_id ) {
-		$item = Item::get( $item_id );
-		if ( ! $item || ! current_user_can( 'edit_post', $item_id ) || ! current_user_can( 'upload_files' ) || ! self::supports_kind( Collection::get_kind( (int) $item->post_parent ) ) ) {
-			return new \WP_Error( 'coll_photo_forbidden', __( 'You cannot import a photo for this item.', 'collectibles' ) );
-		}
-		if ( Item::get_photo_ids( $item_id ) ) {
-			delete_post_meta( $item_id, '_coll_photo_warning' );
-			return 0;
-		}
+	protected static function photo_source( int $item_id ) {
 		$url = self::get_photo_url( $item_id );
 		if ( is_wp_error( $url ) ) {
 			return $url;
 		}
 		$reference = get_post_meta( $item_id, 'rebrickable_id', true );
 		$id        = self::parse_id( $reference ? $reference : get_post_meta( $item_id, 'catalog_number', true ) );
-		$lock      = 'coll_photo_import_' . $item_id;
-		if ( (int) get_option( $lock, time() ) < time() - 300 ) {
-			delete_option( $lock );
-		}
-		if ( ! add_option( $lock, time(), '', false ) ) {
-			return new \WP_Error( 'coll_photo_busy', __( 'A photo import is already running for this item.', 'collectibles' ) );
-		}
-		try {
-			require_once ABSPATH . 'wp-admin/includes/file.php';
-			require_once ABSPATH . 'wp-admin/includes/media.php';
-			require_once ABSPATH . 'wp-admin/includes/image.php';
-			$attachment = media_sideload_image( $url, $item_id, $item->post_title . ' — Rebrickable catalogue image', 'id' );
-			if ( is_wp_error( $attachment ) ) {
-				return $attachment;
-			}
-			// A user may have uploaded their own photo during the download.
-			if ( get_post_thumbnail_id( $item_id ) || count( Item::get_photo_ids( $item_id ) ) > 1 ) {
-				wp_delete_attachment( $attachment, true );
-				return 0;
-			}
-			wp_update_post(
-				array(
-					'ID'           => $attachment,
-					'post_excerpt' => 'Rebrickable catalogue image: https://rebrickable.com/sets/' . $id . '/',
-				)
-			);
-			update_post_meta( $attachment, '_coll_catalog_source', 'https://rebrickable.com/sets/' . $id . '/' );
-			set_post_thumbnail( $item_id, $attachment );
-			delete_post_meta( $item_id, '_coll_photo_warning' );
-			return $attachment;
-		} finally {
-			delete_option( $lock );
-		}
+		return array(
+			'url'    => $url,
+			'source' => 'https://rebrickable.com/sets/' . $id . '/',
+			'label'  => 'Rebrickable catalogue image',
+		);
 	}
 
 	/**
