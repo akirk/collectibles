@@ -45,7 +45,7 @@ if ( ! $coll_not_found && ! $coll_forbidden && '' !== $coll_action ) {
 		} elseif ( ! wp_delete_post( $coll_collection_id, true ) ) {
 			$coll_form_error = __( 'The collection could not be removed.', 'collectibles' );
 		} else {
-			wp_safe_redirect( add_query_arg( 'deleted', '1', App::get_url() ) );
+			wp_safe_redirect( add_query_arg( 'deleted', '1', App::get_url( 'collection' ) ) );
 			exit;
 		}
 	} elseif ( in_array( $coll_action, array( 'create_collection', 'update_collection' ), true ) ) {
@@ -130,18 +130,18 @@ require __DIR__ . '/_head.php';
 			<section class="message">
 				<h1><?php echo esc_html__( 'Collection not found', 'collectibles' ); ?></h1>
 				<p><?php echo esc_html__( 'The requested collection is not available.', 'collectibles' ); ?></p>
-				<p><a class="button" href="<?php echo esc_url( App::get_url() ); ?>"><?php echo esc_html__( 'Back to collections', 'collectibles' ); ?></a></p>
+				<p><a class="button" href="<?php echo esc_url( App::get_url( 'collection' ) ); ?>"><?php echo esc_html__( 'Back to collections', 'collectibles' ); ?></a></p>
 			</section>
 		<?php elseif ( $coll_forbidden ) : ?>
 			<section class="message">
 				<h1><?php echo esc_html__( 'Access denied', 'collectibles' ); ?></h1>
 				<p><?php echo esc_html__( 'You do not have permission to edit this collection.', 'collectibles' ); ?></p>
-				<p><a class="button" href="<?php echo esc_url( App::get_url() ); ?>"><?php echo esc_html__( 'Back to collections', 'collectibles' ); ?></a></p>
+				<p><a class="button" href="<?php echo esc_url( App::get_url( 'collection' ) ); ?>"><?php echo esc_html__( 'Back to collections', 'collectibles' ); ?></a></p>
 			</section>
 		<?php else : ?>
 			<header class="topbar">
 				<div>
-					<a class="crumb" href="<?php echo esc_url( $coll_is_new ? App::get_url() : App::get_url( $coll_collection_id ) ); ?>">
+					<a class="crumb" href="<?php echo esc_url( $coll_is_new ? App::get_url( 'collection' ) : App::get_url( $coll_collection_id ) ); ?>">
 						<?php echo esc_html( $coll_is_new ? __( 'Collections', 'collectibles' ) : get_the_title( $coll_collection ) ); ?>
 					</a>
 					<h1><?php echo esc_html( $coll_page_title ); ?></h1>
@@ -269,7 +269,7 @@ require __DIR__ . '/_head.php';
 					<button class="button button-primary" type="submit">
 						<?php echo esc_html( $coll_is_new ? __( 'Create collection', 'collectibles' ) : __( 'Save collection', 'collectibles' ) ); ?>
 					</button>
-					<a class="button button-quiet" href="<?php echo esc_url( $coll_is_new ? App::get_url() : App::get_url( $coll_collection_id ) ); ?>">
+					<a class="button button-quiet" href="<?php echo esc_url( $coll_is_new ? App::get_url( 'collection' ) : App::get_url( $coll_collection_id ) ); ?>">
 						<?php echo esc_html__( 'Cancel', 'collectibles' ); ?>
 					</a>
 				</div>
