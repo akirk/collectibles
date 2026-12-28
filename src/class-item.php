@@ -436,6 +436,10 @@ class Item {
 			return '';
 		}
 
+		if ( isset( $field['sanitize_callback'] ) && is_callable( $field['sanitize_callback'] ) ) {
+			return (string) call_user_func( $field['sanitize_callback'], $value );
+		}
+
 		switch ( $field['type'] ) {
 			case 'number':
 				if ( ! is_numeric( $value ) ) {
@@ -526,6 +530,10 @@ class Item {
 			}
 
 			update_post_meta( $item_id, $field['key'], $value );
+		}
+
+		if ( Books::supports_kind( $kind ) ) {
+			Books::remember_work( $item_id );
 		}
 
 		self::save_lots( $item_id, $kind, $source );

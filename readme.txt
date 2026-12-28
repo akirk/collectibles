@@ -202,6 +202,26 @@ required for lookups. Private notes, prices and your own photos are not sent.
 [Terms](https://rebrickable.com/terms/) |
 [Privacy policy](https://rebrickable.com/privacy/)
 
+= Open Library =
+
+When you request a book lookup, the server contacts `openlibrary.org` with the
+ISBN and author, work and series identifiers needed to resolve book metadata.
+Series panels also request public series/work identifiers and may send unlinked
+ISBNs from the current collection to resolve older editions in batches.
+Open Library receives the server IP and a user agent identifying this plugin.
+No account or API key is required. Private notes, prices and photos are not sent.
+Successful responses are cached locally for a year. A lookup fills an editable
+draft and does not create a book until you save it. Saving a book with an ISBN
+and no photos can download a cover from `covers.openlibrary.org` into WordPress.
+After Fetch, the browser loads a cover preview from `covers.openlibrary.org`
+and its Internet Archive image servers, which receive the visitor’s IP without
+a referrer. Imports send the cover ID and server IP. Existing photos are
+preserved; missing covers do not prevent saving.
+
+[API documentation](https://openlibrary.org/developers/api) |
+[Terms](https://archive.org/about/terms.php) |
+[Privacy policy](https://archive.org/about/terms.php#privacy)
+
 = Public collection comparison =
 
 When a visitor submits another public collection URL for comparison, their

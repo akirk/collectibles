@@ -72,6 +72,22 @@ your collection covers.
 
 ### Catalog lookups
 
+Books have separate series and number-in-series fields, including fractional
+numbers such as `0.5`. Enter an ISBN-10 or ISBN-13 in the Open Library lookup to
+fill a draft with the edition's title, authors, publisher, year, edition, binding
+and language when available. It also resolves structured work series and imports
+numeric series positions when unambiguous. No account or API key is needed. Check
+the details against your copy before saving; missing series numbers stay manual. ISBNs accept spaces,
+hyphens and an optional ISBN prefix and are checked for valid check digits.
+Book detail pages include “More from this series”, showing owned titles and
+wishlist entries in this collection. Suggestions follow the book's language and
+show edition titles, subtitles and covers. Language is checked again when opening
+a draft. Different ISBNs can match the same title; older unlinked ISBNs are resolved
+in cached batches. Owned and wishlist actions open the normal form for review.
+Successful metadata lookups are cached for a year. After Fetch, the matched cover is previewed immediately. Saving a book with an
+ISBN and no photos automatically imports an available cover as its front and main photo.
+Your own uploaded photos take priority. Missing covers do not prevent saving.
+
 Coins and banknotes can be filled in from the Numista catalogue using API
 credentials you register for your own Numista account and enter under Settings.
 Answers are cached and metered against a monthly budget, and no lookup happens
@@ -157,7 +173,7 @@ exposed through the authenticated Abilities REST API:
 - `collectibles/search-items`: search existing items by text, collection and status.
 - `collectibles/get-item`: read an item's fields, notes, tags and lots.
 - `collectibles/lookup-catalog-entry`: fetch metadata using a collection ID and a
-  `reference` (a Rebrickable set number/link or Numista type number/link). Uses the
+  `reference` (a book ISBN, Rebrickable set number/link or Numista type number/link). Uses the
   configured user's credentials and existing provider caches. Numista results
   include issue choices; repeat with `issue_id` to select one. When the user asks
   to import Numista values, pass the returned `numista_source` to `add-item`
@@ -256,6 +272,22 @@ required for lookups. Private notes, prices and your own photos are not sent.
 [API documentation](https://rebrickable.com/api/) |
 [Terms](https://rebrickable.com/terms/) |
 [Privacy policy](https://rebrickable.com/privacy/)
+
+### Open Library
+
+Book lookups send the ISBN and any required author, work and series identifiers to
+`openlibrary.org`, which receives the server IP and a user agent identifying this
+plugin. No account or API key is required. Private notes, prices and photos are
+not sent. Successful records are cached locally for a year. Lookup only fills a
+draft for review; saving is explicit. Saving a book with an ISBN and no photos
+can download its cover from `covers.openlibrary.org` into the Media Library.
+After Fetch, the browser loads a cover preview from `covers.openlibrary.org`
+and its Internet Archive image servers, which receive the visitor’s IP without
+a referrer. Imports send the cover ID and server IP. Cover source links are
+stored on the attachment, and existing photos are preserved.
+
+[API documentation](https://openlibrary.org/developers/api) |
+[Terms and privacy](https://archive.org/about/terms.php)
 
 ### Public collection comparison
 

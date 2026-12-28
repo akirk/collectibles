@@ -245,7 +245,7 @@ class Abilities {
 			'collectibles/lookup-catalog-entry',
 			array(
 				'label'               => __( 'Look Up Catalog Entry', 'collectibles' ),
-				'description'         => 'Look up a Rebrickable set number/link for brick sets or a Numista type number/link for coins and banknotes. Returns title, values, notes and comma-separated tags for collectibles/add-item. Does not save an item. Multiple Numista issues require choosing an issue_id and repeating the lookup. The app fills in Numista values with per-field privacy controls. Pass numista_source unchanged to add-item so imported values stay private until changed or confirmed.',
+				'description'         => 'Look up an ISBN for books, a Rebrickable set number/link for brick sets or a Numista type number/link for coins and banknotes. Returns title, values, notes and comma-separated tags for collectibles/add-item. Does not save an item. Multiple Numista issues require choosing an issue_id and repeating the lookup. The app fills in Numista values with per-field privacy controls. Pass numista_source unchanged to add-item so imported values stay private until changed or confirmed.',
 				'category'            => 'collectibles',
 				'input_schema'        => array(
 					'type'                 => 'object',
@@ -298,7 +298,7 @@ class Abilities {
 			'collectibles/add-item',
 			array(
 				'label'               => __( 'Add Collectible Item', 'collectibles' ),
-				'description'         => 'Create an item in a collection. LEGO catalogue images are imported automatically when available; photo_warning reports image failures without undoing the saved item. When the user requests catalogue import, pass title, values, notes and tags from the lookup, plus numista_source for Numista. Unchanged Numista values remain private. Field and lot values are strings. Defaults to owned with one set/copy; part_count is parts per set, quantity is number of sets/copies. Put condition_grade, quantity, purchase_price and estimated_value in lots. Prices are per piece in the collection currency. Do not guess condition, completeness or prices. Search for existing items before adding. Use a unique request_id per intended addition and reuse the same ID and payload on retries.',
+				'description'         => 'Create an item in a collection. LEGO catalogue images and book covers are imported automatically when available; photo_warning reports image failures without undoing the saved item. When the user requests catalogue import, pass title, values, notes and tags from the lookup, plus numista_source for Numista. Unchanged Numista values remain private. Field and lot values are strings. Defaults to owned with one set/copy; part_count is parts per set, quantity is number of sets/copies. Put condition_grade, quantity, purchase_price and estimated_value in lots. Prices are per piece in the collection currency. Do not guess condition, completeness or prices. Search for existing items before adding. Use a unique request_id per intended addition and reuse the same ID and payload on retries.',
 				'category'            => 'collectibles',
 				'input_schema'        => array(
 					'type'                 => 'object',
@@ -628,6 +628,9 @@ class Abilities {
 		}
 		$kind      = Collection::get_kind( absint( $input['collection'] ) );
 		$reference = sanitize_text_field( $input['reference'] ?? '' );
+		if ( Books::supports_kind( $kind ) ) {
+			return Books::lookup( $reference );
+		}
 		if ( Rebrickable::supports_kind( $kind ) ) {
 			$set = Rebrickable::fetch_set( $reference );
 			return is_wp_error( $set ) ? $set : Rebrickable::map_set( $set );
@@ -784,6 +787,12 @@ class Abilities {
 			}
 			if ( Rebrickable::supports_kind( $kind ) ) {
 				$photo = Rebrickable::import_photo( $item_id );
+				if ( is_wp_error( $photo ) ) {
+					update_post_meta( $item_id, '_coll_photo_warning', $photo->get_error_message() );
+				}
+			}
+			if ( Books::supports_kind( $kind ) && current_user_can( 'upload_files' ) ) {
+				$photo = Books::import_photo( $item_id );
 				if ( is_wp_error( $photo ) ) {
 					update_post_meta( $item_id, '_coll_photo_warning', $photo->get_error_message() );
 				}

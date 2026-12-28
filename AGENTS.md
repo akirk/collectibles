@@ -85,6 +85,8 @@ line are all about the item as a whole, not one piece of it.
   registration, sanitizing, reading and querying.
 - `src/class-numista.php` — the Numista v3 API client and the mapping from a
   catalogue entry onto item fields.
+- `src/class-catalog.php` — shared photo import parent for Books and Rebrickable: authorization, locking, media attachment creation and attribution.
+- `src/class-books.php` — ISBN checksums, cached Open Library edition/author reads and book field mapping.
 - `src/class-geography.php` — territories, continents, flags and the world map
   used by the Origins page.
 - `src/class-csv.php` — CSV export.
@@ -195,6 +197,49 @@ Photos are the collector's own, uploaded through the form.
 Which catalogue number a kind files items under is declared as `codes` on the
 kind's `catalog` entry (`P` for banknotes, `KM` for coins); other references in
 the entry are appended to the item's notes.
+
+### Book lookups
+
+Books use Open Library's `/isbn/{isbn}.json` edition endpoint and resolve author
+names from `/authors/{id}.json`, falling back to the single work's author roles
+when an edition has no authors. No API key or Calibre installation is needed.
+Structured work series are resolved through `/works/{id}.json` and
+`/series/{id}.json` when the work has one series; only numeric positions are
+imported. Edition language codes become editable language names.
+Book language names, aliases and picker options derive from `Books::LANGUAGES`;
+`Series` prepares display values and leaves the series template to render them.
+`Books::normalize_isbn()` accepts ISBN-10/13 with spaces, hyphens and an optional
+ISBN prefix, and checks their checksums. ISBN sanitizing is declared on the schema
+field; the form rejects invalid nonempty ISBNs before saving. Series and
+`series_index` are separate fields; fractional numbers such as 0.5 are supported.
+Series numbers are never inferred from titles, ranges or ambiguous memberships. The lookup fills a draft and immediately previews the matched edition cover, preserves
+other entered fields and waits for the ordinary save. It also works through the
+catalog lookup ability. Successful API responses have a one-year expiry; a
+site-wide lock spaces uncached requests by at least one second. A 429 adds a
+one-minute cooldown. Saving a book with an ISBN and no photos imports a provider-issued cover ID
+from `covers.openlibrary.org`, as its front and featured photo. Existing photos
+win, unavailable covers are normal, and other import failures keep the book saved.
+The form and add-item ability share `Books::import_photo()`. Test offline in CI with
+`tests/books.php`; seed edition, author, work and series transients instead of calling the API.
+
+### More from this series
+
+Private book detail pages load their series section separately through an item-scoped
+nonce on the same authorized route. `Series::get_for_item()` checks both item and
+collection capabilities. `Books::get_series_catalog()` reads ordered series seeds
+and one batch of edition suggestions, defaulting to the book's stored language
+(or the provider edition language). Edition subtitles and edition-specific covers
+are shown. A required language is carried into the ordinary ISBN lookup and checked
+against the authoritative edition record before preparing the draft.
+
+Match presence by work, not by ISBN alone: use verified saved work identities,
+metadata caches, exact edition ISBNs, then batched resolution of older unlinked
+ISBNs. `_coll_book_identity` is private and scoped to the current ISBN; changing
+ISBN invalidates it. Count titles once, keep wishlists separate, and never search
+another collection for membership. Reads do not create books. The card actions
+POST to the existing authorized lookup form and require the ordinary save. Show
+at most three series and the first 100 titles of each, with a full-series link.
+Seed endpoint caches in `tests/book-series.php`; no live API requests are needed.
 
 ### Geography
 

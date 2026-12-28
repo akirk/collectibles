@@ -21,7 +21,7 @@ const values = [
 	[ 'coll_photo_front', { name: 'photo.jpg' } ]
 ];
 const document = {
-	querySelectorAll: selector => selector === '[data-coll-numista-lookup], [data-coll-rebrickable-lookup]' ? [ lookup ] : [],
+	querySelectorAll: selector => selector === '[data-coll-numista-lookup], [data-coll-rebrickable-lookup], [data-coll-books-lookup]' ? [ lookup ] : [],
 	querySelector: selector => selector === '[data-coll-item-form]' ? itemForm : null,
 	addEventListener: () => {}
 };
